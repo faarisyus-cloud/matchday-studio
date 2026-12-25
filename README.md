@@ -1,0 +1,9 @@
+# Matchday Studio
+
+Web-App, mit der Fußballvereine Spieltag-Grafiken erstellen: Verein anlegen, Kader eintragen, Vorlage wählen, Bild speichern.
+
+- Kein Server, keine Anmeldung. Verein, Kader und Fotos bleiben im Browser des Geräts.
+- `clubs.js`: Vereine und ungefähre Farben. `designs.js`: Farben, Bausteine, Stile Clean, Kurve, Flutlicht, Schal. `styles2.js`: Stile Verlauf, Schatten, Panel, Diagonale. `app.js`: Oberfläche und Speicherung.
+- Kein Build-Schritt. Lokal testen: `python3 -m http.server`.
+- Die Schriften in `fonts/` stehen unter der SIL Open Font License.
+- Vereinsnamen dienen nur als Beispiel, echte Wappen sind nicht enthalten.

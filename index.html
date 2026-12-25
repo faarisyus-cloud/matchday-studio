@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Matchday Studio</title>
+<meta name="description" content="Spieltag-Grafiken für Fußballvereine: Verein anlegen, Spieler eintragen, Bild speichern.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Matchday">
+<meta name="theme-color" content="#004b9c">
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#14171c;--soft:#f0f0ee;--line:#d3d4d1;--mute:#565b63;--club:#004b9c;--onclub:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1115;--ink:#f2f3f5;--soft:#1c1f25;--line:#383d46;--mute:#a9afb9}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1115;--ink:#f2f3f5;--soft:#1c1f25;--line:#383d46;--mute:#a9afb9}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
+header{background:var(--club);color:var(--onclub);padding:16px max(16px,calc((100vw - 1180px)/2)) 0}
+.id{display:flex;align-items:center;gap:14px}.id canvas{width:54px;height:54px;flex:none}
+h1{font:800 32px/1.02 "Barlow Condensed",sans-serif;margin:0;overflow-wrap:anywhere}.id p{margin:3px 0 0}
+nav{display:flex;gap:4px;margin-top:14px}
+nav[hidden]{display:block;height:2px;overflow:hidden}
+nav button{flex:1;max-width:170px;background:none;color:inherit;border:0;border-radius:10px 10px 0 0;font:700 17px Barlow,sans-serif;min-height:46px;padding:0 6px;cursor:pointer}
+nav [aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:18px 16px 90px;max-width:1212px;margin:auto}
+h2{font:800 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}h3{font:700 17px/1.2 Barlow,sans-serif;margin:22px 0 8px}
+p{max-width:65ch}.mute{color:var(--mute);font-size:15px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin:0 -2px;scrollbar-width:thin}
+.chip{flex:none;min-height:44px;padding:0 15px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--club);color:var(--onclub);border-color:var(--club)}
+.make{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.stage{background:var(--soft);border-radius:16px;padding:16px;display:grid;justify-items:center;gap:14px}
+.stage canvas{max-width:100%;height:auto;max-height:50vh;width:auto;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+.th{flex:none;border:0;background:none;color:inherit;padding:4px;border-radius:12px;cursor:pointer;font:600 14px Barlow,sans-serif;outline:2.5px solid transparent}
+.th canvas{display:block;height:148px;width:auto;border-radius:6px;margin-bottom:5px}
+.th[aria-pressed=true]{outline-color:var(--ink)}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--club);color:var(--onclub);font:700 17px Barlow,sans-serif;cursor:pointer}
+.btn.alt{background:var(--soft);color:var(--ink)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ic{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:var(--soft);color:var(--ink);font:700 22px/1 Barlow,sans-serif;cursor:pointer}
+label{display:grid;gap:5px;font-weight:600;font-size:15px}
+input,select,textarea{font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:46px;padding:8px 12px;width:100%}
+input[type=color]{padding:4px;width:64px}input[type=range]{padding:0;border:0;accent-color:var(--club)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.score>div{background:var(--soft);border-radius:12px;padding:10px;text-align:center;font-weight:600}
+.score b{font:400 34px Anton,sans-serif;min-width:44px;display:inline-block}.score .ic{background:var(--bg)}
+.score .row{justify-content:center;flex-wrap:nowrap}
+.pl{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);width:100%}
+.pl .pic{width:56px;height:56px;border-radius:10px;object-fit:cover;object-position:top;background:var(--soft);display:grid;place-items:center;font:400 22px Anton,sans-serif}
+.pl>button:not(.ic){text-align:start;background:none;border:0;color:inherit;font:600 17px Barlow,sans-serif;min-height:44px;cursor:pointer;padding:0}
+.edit{background:var(--soft);border-radius:14px;padding:16px;margin:12px 0;display:grid;gap:12px}
+.sug{display:flex;flex-wrap:wrap;gap:8px}.sug .chip{display:flex;align-items:center;gap:8px}
+.dots{display:inline-flex}.dots i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);margin-inline-start:-5px}.dots i:first-child{margin:0}
+.up{display:inline-grid;place-items:center;min-height:48px;padding:0 20px;border-radius:12px;background:var(--soft);font:700 17px Barlow,sans-serif;cursor:pointer;position:relative}
+.up input{position:absolute;inset:0;opacity:0;min-height:0;height:100%;cursor:pointer}.up:focus-within{outline:3px solid var(--ink)}
+.edit .up,.edit .btn.alt{background:var(--bg)}
+#toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600;z-index:5}
+#toast[hidden]{display:none}#toast button{background:none;border:0;color:inherit;font:700 16px Barlow;text-decoration:underline;min-height:40px;cursor:pointer}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:16px;max-width:min(460px,94vw)}dialog img{display:block;max-width:100%;max-height:62vh;margin:0 auto 12px}dialog:not([open]){display:none}dialog[open]{position:fixed;top:5vh;left:0;right:0;margin:auto;z-index:6;box-shadow:0 0 0 100vmax rgba(0,0,0,.7)}dialog::backdrop{background:rgba(0,0,0,.7)}
+.lineup{display:grid;gap:8px}.lineup label{grid-template-columns:64px minmax(0,1fr);align-items:center}
+@media(max-width:600px){.stage{padding:12px}.stage .chip{padding:0 11px;font-size:15px}.stage .row{gap:6px}.two section+section{margin-top:32px}}
+@media(min-width:900px){.make{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.stage{position:sticky;top:16px;align-self:start}.stage canvas{max-height:74vh}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}}
+</style></head><body>
+<header><div class="id"><canvas id="logo" width="162" height="162"></canvas><div><h1 id="cname">Matchday Studio</h1><p id="mline"></p></div></div>
+<nav role="tablist" id="nav"></nav></header>
+<main id="main"><p>Wird geladen …</p></main>
+<div id="toast" role="status" hidden><span></span><button hidden>Rückgängig</button></div>
+<dialog id="dlg"><img alt="Fertiges Bild"><p>Halte das Bild gedrückt und wähle „In Fotos sichern“. Am Computer geht das mit Rechtsklick.</p><button class="btn" id="dlgx">Schließen</button></dialog>
+<script src="clubs.js"></script><script src="designs.js"></script><script src="styles2.js"></script><script src="app.js"></script>
+</body></html>
