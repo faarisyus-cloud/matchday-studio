@@ -13,7 +13,7 @@ function drawSub(){
  // Kopf: Titel, Wappen und Minute
  const hc=(sq?88:120)*(story?1.2:1),cs=hc*1.15;
  crest(D.club,W-M-cs/2,top+hc/2,cs);
- const min=D.min?D.min+'.':'',mw=min?hc*1.7:0;
+ const min=D.min?D.min+(LANG==='de'?'.':'’'):'',mw=min?hc*1.7:0;
  const f=neu&&s!=='diagonal'?PF:ST.h,title=neu&&s!=='diagonal'?D.subHead:up(D.subHead);
  txt(title,M,top,hc,W-2*M-cs-mw-50,{f,col:tc});
  if(min)txt(min,W-M-cs-26,top+hc*.2,hc*.6,mw,{f:BC,col:tc,al:'right'});
@@ -45,10 +45,10 @@ function drawSub(){
   const bs=Math.min(h*.24,120),nc=Math.min(h*.19,96),lc=Math.min(h*.085,40),fc=nc*.52;
   const nf=neu?BC:ST.h,nm=neu?up(p.last):p.last,tot=bs+h*.09+(p.first?fc+fc*.55:0)+nc+(p.no?lc+h*.06:0);let ty=y+(h-tot)/2+(slant<0&&!i?slant*.3:wide_&&slant>0&&i?slant*.3:0);
   g.beginPath();g.arc(tx+bs/2,ty+bs/2,bs/2,0,7);g.fillStyle=col;g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();arrow(tx+bs/2,ty+bs/2,bs*.62,up_,'#ffffff');
-  txt(i?'Geht raus':'Kommt rein',tx+bs+20,ty+bs*.32,bs*.36,tw-bs-20,{f:BC,col:ink});ty+=bs+h*.09;
+  txt(tr(i?'Geht raus':'Kommt rein'),tx+bs+20,ty+bs*.32,bs*.36,tw-bs-20,{f:BC,col:ink});ty+=bs+h*.09;
   if(p.first){txt(p.first,tx,ty,fc,tw,{f:BM,col:ink});ty+=fc*1.55}
   txt(nm,tx,ty,nc,tw,{f:nf,col:ink});ty+=nc+h*.06;
-  if(p.no)txt('Nummer '+p.no,tx,ty,lc,tw,{f:BM,col:ink});
+  if(p.no)txt(tr('Nummer '+p.no),tx,ty,lc,tw,{f:BM,col:ink});
  });
  if(slant&&wide_){g.beginPath();g.moveTo(0,y0+h+slant/2);g.lineTo(W,y0+h-slant/2);g.lineWidth=8;g.strokeStyle='#fff';g.stroke()}
  if(D.bar){if(neu)wide(M,W-2*M,bh,tc,P.ac,base).draw(bot-bh);else bar(bot-bh,bh,D.bar)}

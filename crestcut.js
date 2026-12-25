@@ -28,8 +28,8 @@ function cutDraw(){cancelAnimationFrame(cutRaf);cutRaf=requestAnimationFrame(()=
 const cutStart=im=>({z:1,ox:0,oy:0,r:0,a:Math.max(-1,Math.min(1,Math.log(im.width/im.height)/Math.log(2.5))),tol:0,shape:'frei'});
 function cutAuto(q,im){const[c,x]=cutOut({...q,tol:0},im,200),d=x.getImageData(0,0,c.width,c.height).data,w=c.width,h=c.height;return[0,w-1,(h-1)*w,w*h-1].every(i=>d[i*4+3]>200&&d[i*4]>238&&d[i*4+1]>238&&d[i*4+2]>238)?.12:0}
 function cutOpen(who,src,old,im){if(!im)throw 0;const q=old?{...old}:cutStart(im);if(!old)q.tol=cutAuto(q,im);
- cutS={who,src,im,q,fresh:!old};cut$('#cuts').innerHTML=Object.entries(CUTS).map(([k,v])=>`<button class="chip" data-a="cutshape" data-v="${k}">${v}</button>`).join('');
- cut$('#cutr').innerHTML=CUTR.map(([k,l,a,z])=>`<label for="cut-${k}">${l}<input type="range" id="cut-${k}" data-cut="${k}" min="${a}" max="${z}" step="0.01"></label>`).join('');
+ cutS={who,src,im,q,fresh:!old};cut$('#cuts').innerHTML=Object.entries(CUTS).map(([k,v])=>`<button class="chip" data-a="cutshape" data-v="${k}">${tr(v)}</button>`).join('');
+ cut$('#cutr').innerHTML=CUTR.map(([k,l,a,z])=>`<label for="cut-${k}">${tr(l)}<input type="range" id="cut-${k}" data-cut="${k}" min="${a}" max="${z}" step="0.01"></label>`).join('');
  cut$('#cut').hidden=false;document.body.style.overflow='hidden';cut$('#cutok').focus({preventScroll:true});cutDraw()}
 function cutClose(){cut$('#cut').hidden=true;document.body.style.overflow='';cutS=null;cutF.clear()}
 const cutLim=(v,a,z)=>Math.min(z,Math.max(a,v));

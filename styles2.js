@@ -53,12 +53,12 @@ function drawNew(){
  for(const n of D.names||[])B.push({s:up(n),cap:Math.min(nameCap,fit(up(n),nameCap,nmax,BC)),gap:26*k,f:BC,col:tc});
  for(const l of D.info||[])B.push({s:l,cap:(sq?24:28)*k,gap:20*k,f:BM,col:s==='panel'?ac:tc});
  if(D.bar&&!line&&D.shape!=='score'){B.push({cap:0,gap:14*k,draw(){}});B.push(fw?mini(X,nmax,86*k,al,tc,ac,base):wide(M,bw,110*k,tc,ac,base))}
- if(D.shape==='score'&&D.scorers.length){B.push({s:'Tore',cap:24*k,gap:18*k,f:BC,col:ac});const n=sq?3:6;D.scorers.slice(0,n).forEach((t,i)=>B.push({s:t+(i===n-1&&D.scorers.length>n?' …':''),cap:30*k,gap:18*k,f:BM,col:tc}))}
+ if(D.shape==='score'&&D.scorers.length){B.push({s:tr('Tore'),cap:24*k,gap:18*k,f:BC,col:ac});const n=sq?3:6;D.scorers.slice(0,n).forEach((t,i)=>B.push({s:t+(i===n-1&&D.scorers.length>n?' …':''),cap:30*k,gap:18*k,f:BM,col:tc}))}
  if(D.foot&&!(line&&sq))B.push({cap:0,gap:10,draw(){}},{s:D.foot,cap:20*k,gap:0,f:BM,col:tc});
  if(s==='panel'&&!D.bar&&!duo)B.push({cap:0,gap:26*k,draw(){}},{cap:64*k,gap:0,draw:y=>crests(X,y,64*k,al,base)});
  if(line){B.length=0;const sc=(sq?18:22)*k,rows=t=>wrap(t,sc,full?W-2*M-60:(s==='diagonal'?W*.4:cw),BM,full?2:3).forEach((l,i,a)=>B.push({s:l,cap:sc,gap:(i===a.length-1?22:12)*k,f:BM,col:tc}));
-  if(D.bench){B.push({s:'Ersatzbank',cap:24*k,gap:14*k,f:BC,col:s==='panel'?ac:tc});rows(D.bench)}
-  if(D.coach&&!(D.view==='raster'))B.push({s:'Trainer: '+D.coach,cap:sc,gap:18*k,f:BC,col:tc});
+  if(D.bench){B.push({s:tr('Ersatzbank'),cap:24*k,gap:14*k,f:BC,col:s==='panel'?ac:tc});rows(D.bench)}
+  if(D.coach&&!(D.view==='raster'))B.push({s:tr('Trainer')+': '+D.coach,cap:sc,gap:18*k,f:BC,col:tc});
   if(!sq)B.push({s:D.foot,cap:20*k,gap:0,f:BM,col:tc});
   if(s==='panel'&&!sq)B.push({cap:0,gap:22,draw(){}},{cap:56*k,gap:0,draw:y=>crests(X,y,56*k,al,base)})}
  while(B.length&&B[B.length-1].gap&&!B[B.length-1].draw)B[B.length-1].gap=0;
@@ -106,4 +106,4 @@ function raster(x,y,w,h,base,tc,ac,PH){
   if(p.img){const cut=p.cut,q=Math.max(cwid/p.img.width,cut?0:ih/p.img.height)*(cut?.8:1)*(p.zoom||1),iw=p.img.width*q,h2=p.img.height*q;g.drawImage(p.img,cx+(cwid-iw)/2,cut?cy+ih*.06:cy+(ih-h2)*(p.oy==null?.2:p.oy),iw,h2)}
   else if(p.trainer){g.fillStyle=alpha(tc,.35);g.beginPath();g.arc(cx+cwid/2,cy+ih*.4,ih*.2,0,7);g.fill();g.beginPath();g.ellipse(cx+cwid/2,cy+ih*1.08,ih*.44,ih*.42,0,0,7);g.fill()}
   else shirt(cx+cwid/2,cy+ih*.07,Math.min(cwid*.9,ih*.86),p.no,'',mix(PH,base,.25));
-  const nb=tc;g.fillStyle=nb;g.fillRect(cx,cy+ih,cwid,nh);const on=best(nb,[base],4.5),cap=nh*.42;txt(p.trainer?'Trainer':p.no,cx+12,cy+ih+(nh-cap)/2,cap*(p.trainer?.8:1),cwid*.3,{f:BM,col:on});const off=p.trainer?cwid*.3+18:cap*2.1+8;txt(up(p.last)+(p.capt?' (C)':''),cx+off,cy+ih+(nh-cap)/2,cap,cwid-off-10,{f:BC,col:on});g.restore()})}
+  const nb=tc;g.fillStyle=nb;g.fillRect(cx,cy+ih,cwid,nh);const on=best(nb,[base],4.5),cap=nh*.42;txt(p.trainer?tr('Trainer'):p.no,cx+12,cy+ih+(nh-cap)/2,cap*(p.trainer?.8:1),cwid*.3,{f:BM,col:on});const off=p.trainer?cwid*.3+18:cap*2.1+8;txt(up(p.last)+(p.capt?' (C)':''),cx+off,cy+ih+(nh-cap)/2,cap,cwid-off-10,{f:BC,col:on});g.restore()})}

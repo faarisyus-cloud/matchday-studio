@@ -207,7 +207,7 @@ function draw(ctx,d){
   for(let i=0;i<n;i++)txt(sl[i]+(i===n-1&&sl.length>n?' …':''),W/2,ty+i*lh,lc,bw,{al:'center'});
  }
  if(D.shape==='lineup'){
-  floor(end-40);headAt(y);y+=hh+(sq?24:36);const bc=24;if(D.bench){const b='Bank: '+D.bench;txt(b,X,end-bc,bc,W-2*M,{al});end-=bc+26}
+  floor(end-40);headAt(y);y+=hh+(sq?24:36);const bc=24;if(D.bench){const b=(LANG==='de'?'Bank: ':'Subs: ')+D.bench;txt(b,X,end-bc,bc,W-2*M,{al});end-=bc+26}
   D.view==='raster'?raster(M,y,W-2*M,end-y,P.bg,P.fg,P.ac,P.bg2):D.view==='liste'?list(M,y,W-2*M,end-y):pitch(M,y,W-2*M,end-y)}
  drawBar?.();g.restore()}
 const floor=y=>{if(D.style==='kurve')poly([[0,y],[W,y-70],[W,H],[0,H]],P.bg)};
