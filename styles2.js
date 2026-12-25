@@ -5,7 +5,7 @@ function wrap(s,cap,max,f,n){g.font=font(f,cap/ratio(f));const out=[];let l='';f
 function stack(items,x,y,max,al){for(const i of items){if(i.draw)i.draw(y);else if(i.out){const h=fit(i.s,i.cap,max,i.f);g.font=font(i.f,h/ratio(i.f));g.textAlign=al;g.lineJoin='round';g.lineWidth=Math.max(3,h*.05);g.strokeStyle=i.col;g.strokeText(i.s,x,y+(i.cap+h)/2)}else txt(i.s,x,y,i.cap,max,{f:i.f,col:i.col,al});y+=i.cap+i.gap}return y}
 const high=l=>l.reduce((a,i)=>a+i.cap+i.gap,0);
 function grad(x0,y0,x1,y1,x,y,w,h,col,stops=[[0,1],[1,0]]){const q=g.createLinearGradient(x0,y0,x1,y1);stops.forEach(([p,a])=>q.addColorStop(p,alpha(col,a)));g.fillStyle=q;g.fillRect(x,y,w,h)}
-function person(p,x,y,w,h,back){ // Foto füllt die Fläche, Freigestellte stehen unten auf, sonst Trikot
+function person(p,x,y,w,h,back){if(p&&p.none)return; // Foto füllt die Fläche, Freigestellte stehen unten auf, sonst Trikot
  if(!p)return;const im=p.img,cx=x+w/2,z=p.zoom||1,oy=p.oy==null?.2:p.oy;
  if(!im){const s=Math.min(w*.94,h*.8);shirt(cx,y+(h-s*1.12)*.52,s,p.no,p.last,back);return}
  g.save();g.beginPath();g.rect(p.cut?0:x,p.cut?0:y,p.cut?W:w,p.cut?y+h:h);g.clip();
@@ -30,6 +30,7 @@ function drawNew(){
   const hue=light&&con(P.glow,base)<1.3?base:P.glow;base=mix(hue,'#ffffff',.91);tc=mix(hue,'#0a0d14',.78);
   ac=[...D.club.c,mix(hue,'#000000',.45)].find(c=>con(c,base)>=4)||tc;
   g.fillStyle=PH;g.fillRect(54,py,W-108,ph);fr=[54+pw,py,W-108-pw,ph,ph,PH];
+  if(D.bg){if(full)bgIn(0,0,W,H);else{g.save();bgIn(54+pw-31,py,W-108-pw+31,ph);g.restore()}}
   const deco=()=>{g.fillStyle=tc;g.fillRect(54,py-6,W-108,12);g.fillRect(54,py+ph-6,W-108,12)};
   if(!full){g.save();g.beginPath();g.rect(54,py,W-108,ph);g.clip();person(D.photo||null,54+pw-50,py+(D.photo&&D.photo.img&&!D.photo.cut?0:ph*.1),W-108-pw+50,D.photo&&D.photo.img&&!D.photo.cut?ph:ph*.9,PH);if(!D.photo)away2(54+pw,py,W-108-pw,ph,PH);g.restore()}
   g.fillStyle=base;g.fillRect(54,py,full?W-108:pw-30,ph);if(!full)grad(54+pw-31,0,54+pw+70,0,54+pw-31,py,102,ph,base);deco();
@@ -67,14 +68,16 @@ function drawNew(){
  if(!full&&s==='verlauf'||!full&&s==='schatten'){
   const x0=W*(line?.4:.32),fh=line?H:bt+bh*.45;const c0=s==='schatten'?mix(PH,base,.35):PH;
   g.fillStyle=c0;g.fillRect(x0,0,W-x0,H);grad(x0,0,W*.98,0,x0-1,0,W-x0+1,H,base,[[0,1],[.12,.92],[1,0]]);
+  if(D.bg){bgIn(0,0,W,H);grad(0,0,W,0,0,0,W,H,base,line?[[0,.95],[.45,.85],[1,.25]]:[[0,.9],[.4,.66],[1,.06]])}
   if(s==='schatten')ghost(base);
   const px=W*(line?.46:.4),py=rect?0:line?H*.12:H*.07;
   if(D.photo)person(D.photo,rect?x0:px,py,rect?W-x0:W-px+20,rect?(line?H:Math.max(fh,H*.8)):fh-py,c0);else away2(px,top+130,W-px-40,bt-top-160,c0);
   if(rect)grad(x0-1,0,x0+W*.34,0,x0-1,0,W*.34+1,H,base,[[0,1],[.2,.85],[1,0]]);
   if(!line)grad(0,H,0,bt-190*k,0,bt-190*k,W,H-bt+190*k,base,[[0,1],[Math.min(.86,bh/(H-bt+190*k)+.16),.93],[1,0]]);else grad(0,H,0,H*.72,0,H*.72,W,H*.28+1,base,[[0,.9],[1,0]])}
+ if(full&&s!=='panel')bgIn(0,0,W,H,.72);
  if(full&&s==='schatten')ghost(base);
  if(!full&&s==='diagonal'){
-  const a=W*.65,b=W*.455;g.save();poly([[b,H],[W,H],[W,0],[a,0]]);g.clip();g.fillStyle=PH;g.fillRect(0,0,W,H);grad(b,0,W*.86,0,0,0,W,H,mix(P.glow,'#000000',.45),[[0,.75],[1,0]]);
+  const a=W*.65,b=W*.455;g.save();poly([[b,H],[W,H],[W,0],[a,0]]);g.clip();g.fillStyle=PH;g.fillRect(0,0,W,H);bgIn(b,0,W-b,H);grad(b,0,W*.86,0,0,0,W,H,mix(P.glow,'#000000',.45),[[0,.75],[1,0]]);
   if(D.photo)person(D.photo,rect?b:W*.5,rect?0:H*.14,rect?W-b:W*.54,rect?H:H*.86,PH);else away2(W*.6,H*.25,W*.36,H*.5,PH);
   g.restore();g.beginPath();g.moveTo(b,H);g.lineTo(a,0);g.lineWidth=8;g.strokeStyle=light?tc:'#ffffff';g.stroke()}
  if(s==='diagonal'&&duo&&D.photo)A.shift();

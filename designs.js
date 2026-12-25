@@ -88,10 +88,12 @@ function shirt(cx,y,w,no,name,back){
  txt(no,cx,Y(name?33:30),(name?38:44)*u,46*u,{f:['400','Anton'],col:ink,al:'center'})}
 function photo(p,x,y,w,h){
  if(!p)return;
+ if(p.none&&(D.style==='kurve'||D.style==='licht')){if(D.duo)duel(x,y,w,h);return}
  const im=p.img,cx=x+w/2,round=D.style==='schal',R=Math.min(w,h)/2;
  const frame=()=>{g.beginPath();if(round)g.arc(cx,y+h/2,R,0,7);else if(D.style==='kurve'){const k=h*.12;g.moveTo(x+k,y);g.lineTo(x+w,y);g.lineTo(x+w-k,y+h);g.lineTo(x,y+h);g.closePath()}else g.roundRect(x,y,w,h,D.style==='clean'?32:0)};
  const panel=D.style==='clean'||round;
- if(panel){if(round){g.beginPath();g.arc(cx,y+h/2,R+14,0,7);g.fillStyle=P.ac;g.fill()}frame();g.fillStyle=P.bg2;g.fill()}
+ if(panel){if(round){g.beginPath();g.arc(cx,y+h/2,R+14,0,7);g.fillStyle=P.ac;g.fill()}frame();g.fillStyle=P.bg2;g.fill();if(D.bg){g.save();frame();g.clip();bgIn(x,y,w,h);g.restore()}}
+ if(p.none)return;
  if(!im){const s=Math.min(w*.94,h/1.13)*(panel?(round?.8:.88):1);
   if(panel){g.save();frame();g.clip()}shirt(cx,y+(h-s*1.12)/2,s,p.no,p.last,panel?P.bg2:P.bg);if(panel)g.restore();return}
  const z=p.zoom||1,oy=p.oy??.2;
@@ -118,15 +120,16 @@ function bar(y,h,mid){ // Heim | Mitte | Gast
 /* ---------- Hintergründe ---------- */
 function bg(){
  g.fillStyle=P.bg;g.fillRect(0,0,W,H);
+ if(D.shape==='lineup'&&(D.style==='clean'||D.style==='schal'))bgIn(0,0,W,H,.68);
  if(D.style==='clean'){g.fillStyle=P.ac;g.fillRect(0,0,20,H)}
- if(D.style==='kurve'){
-  poly([[W*.62,0],[W,0],[W,H*.2],[W*.12,H],[0,H],[0,H*.74]],P.bg2);
+ if(D.style==='kurve'){bgIn(0,0,W,H,.5);
+  poly([[W*.62,0],[W,0],[W,H*.2],[W*.12,H],[0,H],[0,H*.74]],D.bg?alpha(P.bg2,.35):P.bg2);
   poly([[W,H*.24],[W,H*.38],[W*.36,H],[W*.18,H]],alpha(P.ac,.9));
   poly([[W,H*.41],[W,H*.435],[W*.43,H],[W*.4,H]],P.ac);
  }
  if(D.style==='licht'){
   const dark=lum(P.bg)<.4,li=dark?'#ffffff':P.ac;
-  let gr=g.createRadialGradient(W/2,H*.42,0,W/2,H*.42,H*.62);gr.addColorStop(0,mix(P.bg,dark?(lum(P.glow)<lum(P.bg)*1.3?'#ffffff':P.glow):'#ffffff',dark?.55:.5));gr.addColorStop(1,dark?mix(P.bg,'#000000',.45):P.bg2);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  let gr=g.createRadialGradient(W/2,H*.42,0,W/2,H*.42,H*.62);gr.addColorStop(0,mix(P.bg,dark?(lum(P.glow)<lum(P.bg)*1.3?'#ffffff':P.glow):'#ffffff',dark?.55:.5));gr.addColorStop(1,dark?mix(P.bg,'#000000',.45):P.bg2);g.fillStyle=gr;g.fillRect(0,0,W,H);if(D.bg)bgIn(0,0,W,H,.45);
   for(const k of[0,1]){const q=a=>k?W-a:a;
    for(const[a,b]of[[.15,.62],[.45,1.02],[-.25,.2]]){gr=g.createLinearGradient(q(60),40,q(W*(a+b)/2),H*.8);gr.addColorStop(0,alpha(li,.2));gr.addColorStop(1,alpha(li,0));poly([[q(60),30],[q(W*a),H*.85],[q(W*b),H*.85]],gr)}
    for(let r=0;r<2;r++)for(let c=0;c<4;c++){g.beginPath();g.arc(q(26+c*30),22+r*30,10,0,7);g.fillStyle=dark?'#ffffff':P.ac;g.fill()}}
@@ -169,7 +172,7 @@ function draw(ctx,d){
  // lange Titel auf zwei Zeilen
  const words=HD.split(' ');let L=[HD];if(words.length>1&&HD.length>11){let b=1,m=1e9;for(let i=1;i<words.length;i++){const q=Math.max(words.slice(0,i).join(' ').length,words.slice(i).join(' ').length);if(q<m){m=q;b=i}}L=[words.slice(0,b).join(' '),words.slice(b).join(' ')]}
  const hcap=Math.min(...L.map(t=>fit(t,hmax/(L.length>1?1.6:1),cw,ST.h))),lg=hcap*.24;
- const hcol=s==='clean'&&D.shape==='player'||s==='licht'?P.ac:P.fg;
+ const hcol=s==='licht'&&D.bg?P.fg:s==='clean'&&D.shape==='player'||s==='licht'?P.ac:P.fg;
  const hh=L.length*hcap+(L.length-1)*lg+(/[ÄÖÜ]/.test(L[0])?hcap*.2:0);
  const headAt=yy=>L.forEach((t,i)=>txt(t,cx,yy+(hh-(L.length*hcap+(L.length-1)*lg))+i*(hcap+lg),hcap,cw+4,{f:ST.h,col:hcol,al}));
 

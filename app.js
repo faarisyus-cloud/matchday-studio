@@ -17,7 +17,10 @@ const blank=()=>({v:1,sample:false,club:{name:'',short:'',c:['#1f4e8c','#ffffff'
  ui:{tab:'setup',step:1,tpl:'spieltag',style:'verlauf',way:0,fmt:'story',pid:'',pid2:'',assist:'',min:'',card:'gelb',photo:true,view:'liste',note:'',heads:{}}});
 // Sicherungsdatei prüfen, bevor sie die Daten ersetzt
 function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every(x=>/^#[0-9a-f]{6}$/i.test(x)),pic=x=>x===''||/^data:image\/(png|jpeg);base64,/.test(x),team=t=>t&&typeof t.name==='string'&&col(t.c)&&pic(t.crest);
- return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'}
+ return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
+const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
+const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
+const bgSet=i=>({tint:.75,x:.5,y:.5,z:1,...((S.bgset||{})[i]||{})});
 let S,edit=null,crestCols=null,before=null;
 const dbp=new Promise(r=>{try{const q=indexedDB.open('matchday-studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const load=async()=>{const d=await dbp;if(!d)return null;return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})};
@@ -54,16 +57,16 @@ function data(u=S.ui){
  const o={style:u.style,way,fmt:u.fmt,club:us,home:m.home?us:op,away:m.home?op:us,comp:m.comp,head:u.heads[u.tpl]||t.head,score,shape:'player',photo:pd,bar:score};
  const ev=()=>{o.name=pd?.name;o.sub=[pd?.no&&'Nummer '+pd.no,min].filter(Boolean).join(' · ')};
  switch(u.tpl){
-  case'spieltag':o.name=date;o.sub=m.venue;o.bar=m.time||'VS';if(!u.photo)o.photo=null;break;
-  case'anpfiff':o.name='Es geht los';o.sub=m.venue;o.bar='0:0';if(!u.photo)o.photo=null;break;
-  case'absage':o.name=date;o.sub=u.note||'Neuer Termin folgt';o.bar='VS';o.photo=null;break;
+  case'spieltag':o.name=date;o.sub=m.venue;o.bar=m.time||'VS'; break;
+  case'anpfiff':o.name='Es geht los';o.sub=m.venue;o.bar='0:0'; break;
+  case'absage':o.name=date;o.sub=u.note||'Neuer Termin folgt';o.bar='VS';break;
   case'tor':ev();break;
   case'wechsel':o.name=pd?.name;o.sub=['für '+(p2?.name||'–'),min].filter(Boolean).join(' · ');break;
   case'karte':ev();o.card=u.card==='rot'?'#d81e2c':'#ffd500';o.head=u.heads.karte||(u.card==='rot'?'Rote Karte':'Gelbe Karte');break;
   case'motm':o.name=pd?.name;o.sub=pd?.no?'Nummer '+pd.no:'';break;
   case'neu':o.name=pd?.name;o.sub=u.note||(pd?.no?'Trägt ab sofort die '+pd.no:'');o.bar='';break;
   case'geburtstag':o.name=pd?.name;o.sub=u.note||'Das ganze Team gratuliert';o.bar='';break;
-  case'halbzeit':case'endstand':o.shape='score';o.bar='';if(!u.photo)o.photo=null;
+  case'halbzeit':case'endstand':o.shape='score';o.bar='';
    o.scorers=Object.values(m.goals.reduce((a,x)=>{const q=P_(x.pid);if(q)(a[x.pid]=a[x.pid]||{n:last(q.name),t:[]}).t.push(x.min?x.min+'’':'');return a},{})).map(x=>(x.n+' '+x.t.filter(Boolean).join(', ')).trim());break;
   case'aufstellung':o.shape='lineup';o.bar=m.time||'VS';o.form=m.form;o.view=u.view;o.lineup=m.lineup.map(i=>{const q=P_(i);return q&&{no:q.no,name:q.name,last:last(q.name),first:q.name.trim().split(/\s+/).slice(0,-1).join(' '),img:img(q.photo),cut:q.cut,zoom:q.zoom,oy:q.oy,capt:m.capt===q.id}});o.coach=S.club.coach||'';
    o.bench=S.players.filter(q=>!m.lineup.includes(q.id)).map(q=>last(q.name)).slice(0,9).join(', ')}
@@ -84,6 +87,9 @@ function data(u=S.ui){
   geburtstag:{lab:'Geburtstag',big:own||'Alles Gute!',ghost:pd?.no||'Hoch',...who,info:[o.sub].filter(Boolean)},
   absage:{lab:'Spielabsage',big:own||'Abgesagt',s2:when,ghost:'X',names:[o.home.n,o.away.n],info:[o.sub],bar:''}}[u.tpl];
  if(STYLES[u.style].neu)Object.assign(o,E);
+ const mo=modeOf(u.tpl,u);if(mo==='ohne'||u.tpl==='absage'&&mo!=='bild')o.photo=null;if(mo==='bild')o.photo={none:1};
+ o.duo=['spieltag','anpfiff','absage'].includes(u.tpl);
+ if(mo==='bild'||mo==='beides'){const i=bgId(u.tpl,u),im=MOTIFS[i]?motif(i):img((S.bgs.find(b=>b.id===i)||{}).src);if(im)o.bg={img:im,...bgSet(i)}}
  return o}
 function render(cv,u,width){const h=FORMATS[u.fmt].h;cv.width=width;cv.height=Math.round(width*h/1080);const x=cv.getContext('2d');x.scale(width/1080,width/1080);draw(x,data(u))}
 let raf,tt,seen='';
@@ -94,7 +100,7 @@ function glyphs(){ // Sonderzeichen in Namen nachladen
 function paint(){glyphs();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
  const l=$('#logo').getContext('2d');l.clearRect(0,0,162,162);g=l;P={bg:S.club.c[0],fg:'#fff',ac:'#fff'};crest(team(S.club),81,81,158);
  const v=$('#view');if(v)render(v,S.ui,1080);
- clearTimeout(tt);tt=setTimeout(()=>document.querySelectorAll('[data-th]').forEach(c=>render(c,{...S.ui,...JSON.parse(c.dataset.th)},260)),v?60:0)})}
+ clearTimeout(tt);tt=setTimeout(()=>{document.querySelectorAll('[data-th]').forEach(c=>render(c,{...S.ui,...JSON.parse(c.dataset.th)},260));document.querySelectorAll('[data-bgth]').forEach(c=>{const i=c.dataset.bgth,im=MOTIFS[i]?motif(i):img(S.bgs.find(b=>b.id===i)?.src);if(im){const w=ways(S.club.c);g=c.getContext('2d');P=w[S.ui.way]||w[0];D={bg:{...bgSet(i),img:im}};bgIn(0,0,180,240)}})},v?60:0)})}
 
 /* ---------- Oberfläche ---------- */
 const TABS={make:'Erstellen',match:'Spiel',squad:'Kader',club:'Verein'};
@@ -121,6 +127,14 @@ const teamUI=(who,c)=>`${inp(who+'name',who+'.name',c.name,who==='club'?'Vereins
 
 const BULK=n=>`<label for="bulk">Ein Spieler pro Zeile, Nummer zuerst<textarea id="bulk" rows="${n}" placeholder="1 Max Muster&#10;4 Ali Beispiel"></textarea></label>`;
 const addLines=()=>{const l=$('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;for(const t of l){const m=t.match(/^(\d{1,3})?[\s.,;:)\-]*(.*)$/);if(m[2]){n++;S.players.push({id:uid(),no:m[1]||'',name:m[2].slice(0,40),photo:'',cut:false,zoom:1,oy:.2})}}return n};
+const MODES={bild:'Hintergrundbild',spieler:'Spieler',beides:'Spieler vor Hintergrund',ohne:'Ohne Bild'};
+function bgUI(){const t=S.ui.tpl,mo=modeOf(t),i=bgId(t),b=bgSet(i),own=!MOTIFS[i],pl=P_(S.ui.pid);
+ const list=[...(S.bgs||[]).map((x,n)=>[x.id,'Foto '+(n+1)]).reverse(),...Object.entries(MOTIFS)];
+ return`<h2>Bild</h2><div class="sug" style="margin-bottom:14px">${Object.entries(MODES).filter(([k])=>t!=='absage'||k==='bild'||k==='ohne').map(([k,v])=>`<button class="chip" data-a="mode" data-v="${k}" aria-pressed="${mo===k}">${v}</button>`).join('')}</div>
+ ${mo==='bild'||mo==='beides'?`<div class="strip">${list.map(([k,v])=>`<button class="th" data-a="bg" data-v="${k}" aria-pressed="${i===k}"><canvas data-bgth="${k}" width="180" height="240" aria-hidden="true"></canvas>${v}</button>`).join('')}</div>
+ <div class="row"><label class="up">Eigenes Foto hochladen<input type="file" id="bgfile" accept="image/*" data-f="bg|x"></label>${own?'<button class="btn alt" data-a="delbg">Foto löschen</button>':''}</div>
+ ${mo==='beides'&&pl&&pl.photo&&!pl.cut?'<p class="mute">Das Foto dieses Spielers hat noch seinen eigenen Hintergrund und verdeckt das Bild. Stelle ihn frei, wie unter Kader beschrieben.</p>':''}
+ <div class="grid" style="margin:14px 0 22px">${[['tint','Vereinsfarbe',0,1],['z','Größe',1,2.5],['x','Links oder rechts',0,1],['y','Oben oder unten',0,1]].map(([k,l,a,z])=>`<label for="bg${k}">${l}<input type="range" id="bg${k}" data-bg="${k}" min="${a}" max="${z}" step="0.02" value="${esc(b[k])}"></label>`).join('')}</div>`:''}`}
 const VIEWS={
 setup(){const k=S.ui.step,m=S.match,nav=(t,b=1)=>`<div class="row" style="margin-top:22px"><button class="btn" data-a="next">${t}</button>${b?'<button class="btn alt" data-a="back">Zurück</button>':''}${before||k===1?`<button class="btn alt" data-a="cancel">${before?'Abbrechen':'Erst mit Beispiel ansehen'}</button>`:''}</div>`;
  return`<div style="max-width:640px;margin:auto"><p class="mute" style="margin-top:0">Schritt ${k} von 3</p>${k===1?`<h2>Wie heißt dein Verein?</h2>${teamUI('club',S.club)}<p class="mute">Bekannte Vereine bringen ihre Farben mit. Für alle anderen liest die App sie aus dem Wappen.</p>${nav('Weiter zum Kader',0)}`:
@@ -134,8 +148,9 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  <button class="btn" data-a="save" id="savebtn">Bild speichern</button></div>
  <div><h2>Stil</h2><div class="strip">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>
  <h2>Farben von ${esc(S.club.name)}</h2><div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>
+ ${bgUI()}
  <h2>Inhalt</h2><div class="grid">
- ${has('player')?sel('pid','ui.pid',pls(u.pid),0,u.tpl==='wechsel'?'Kommt rein':'Spieler'):''}${has('player2')?sel('pid2','ui.pid2',pls(u.pid2),0,'Geht raus'):''}
+ ${has('player')&&(!['spieltag','anpfiff','aufstellung','halbzeit','endstand'].includes(u.tpl)||['spieler','beides'].includes(modeOf(u.tpl)))?sel('pid','ui.pid',pls(u.pid),0,u.tpl==='wechsel'?'Kommt rein':'Spieler'):''}${has('player2')?sel('pid2','ui.pid2',pls(u.pid2),0,'Geht raus'):''}
  ${has('min')?inp('min','ui.min',u.min,'Minute','inputmode="numeric" maxlength="5"'):''}
  ${has('assist')?sel('assist','ui.assist',none(u.assist),0,'Vorlage'):''}
  ${u.tpl==='endstand'?inp('ht','match.ht',S.match.ht||'','Halbzeitstand','placeholder="1:0" maxlength="7"'):''}
@@ -143,7 +158,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  ${has('note')?inp('note','ui.note',u.note,'Text darunter','maxlength="60"'):''}
  ${has('lineup')?sel('viewsel','ui.view',opt('liste',STYLES[u.style].neu?'Liste mit Spielerfoto':'Liste',u.view)+opt('feld','Spielfeld',u.view)+opt('raster','Foto-Raster',u.view),0,'Darstellung'):''}
  ${inp('headin','ui.heads.'+u.tpl,u.heads[u.tpl]||'','Überschrift',`placeholder="${esc(t.head)}" maxlength="24"`)}
- ${has('photo')?sel('phsel','ui.photo',opt('1','Mit Spieler',u.photo?1:0)+opt('0','Ohne Spieler',u.photo?1:0),0,'Bild'):''}</div>
+</div>
  ${has('addgoal')?'<div class="row" style="margin:16px 0"><button class="btn" data-a="goal">Tor eintragen, Spielstand +1</button></div>':''}
  ${has('score')?'<h3>Spielstand</h3>'+scoreUI():''}${u.tpl==='halbzeit'||u.tpl==='endstand'||has('addgoal')?'<h3>Torschützen</h3>'+goalsUI():''}
  ${has('lineup')?'<div style="margin-top:14px">'+lineUI()+'</div>':''}
@@ -177,6 +192,9 @@ async function out(name,blob){
  if(phone&&blob.type==='image/png')return false;
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
 const ACT={
+mode(v){(S.ui.mode=S.ui.mode||{})[S.ui.tpl]=v;done()},
+bg(v){(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=v;done()},
+delbg(){const o=snap(),i=bgId(S.ui.tpl);S.bgs=S.bgs.filter(b=>b.id!==i);if(S.bgset)delete S.bgset[i];done();toast('Foto gelöscht.',o)},
 setup(){before=snap();const b=blank();S=b;crestCols=null;fill();done();scrollTo(0,0)},
 next(){const u=S.ui;$('#toast').hidden=true;if(u.step===1&&!S.club.name.trim()){toast('Trage zuerst den Vereinsnamen ein.');return $('#clubname').focus()}if(u.step===2){addLines();fill()}crestCols=null;
  if(u.step<3)u.step++;else{u.tab='make';before=null}done();scrollTo(0,0);if(u.tab==='make')toast('Dein Verein ist angelegt.')},
@@ -200,7 +218,7 @@ bulk(){const o=snap(),n=addLines();edit=null;fill();done();toast(n+' Spieler üb
 delp(v){const o=snap();S.players=S.players.filter(p=>p.id!==v);S.match.lineup=S.match.lineup.map(i=>i===v?'':i);done();toast('Spieler gelöscht.',o)},
 clearp(){const o=snap();S.players=S.players.filter(p=>!/^p\d+$/.test(p.id));S.match.goals=[];S.match.lineup=S.match.lineup.map(i=>P_(i)?i:'');S.sample=false;fill();done();toast('Beispielspieler gelöscht.',o)},
 nophoto(){const o=snap();P_(edit).photo='';done();toast('Foto entfernt.',o)},
-async save(){const c=document.createElement('canvas');await Promise.all([S.club.crest,S.match.opp.crest,P_(S.ui.pid)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
+async save(){const c=document.createElement('canvas');await Promise.all([S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(S.ui.tpl))?.src,P_(S.ui.pid)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
  const name=[S.ui.tpl,S.club.short||'team',S.ui.fmt].join('-').toLowerCase().replace(/[^a-z0-9-]/g,'')+'.png';
  const bin=atob(c.toDataURL('image/png').split(',')[1]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const blob=new Blob([buf],{type:'image/png'}); // toBlob wartet nach einem Tippen teils Sekunden
  if(dl)try{await dl.save({filename:name,data:blob});return toast('Bild gespeichert.')}catch{}
@@ -216,11 +234,13 @@ const set=(e)=>{const t=e.target,d=t.dataset;
   if(b==='form'){fill();done();return}
   if(t.tagName==='SELECT'){done();return}shell();save();paint()}
  if(d.c){const[w,i]=d.c.split(',');T_(w).c[i]=v5(t.value);if(w==='club'&&e.type==='change')S.ui.way=0;shell();save();paint()}
+ if(d.bg){const i=bgId(S.ui.tpl);S.bgset=S.bgset||{};S.bgset[i]={...bgSet(i),[d.bg]:+t.value};save();paint()}
  if(d.lu!=null&&e.type==='change'){const l=S.match.lineup,j=l.indexOf(t.value);if(t.value&&j>=0)l[j]=l[d.lu];l[d.lu]=t.value;done()}};
 const v5=x=>x.toLowerCase();
 document.addEventListener('input',e=>{if(e.target.tagName!=='SELECT')set(e)});
 document.addEventListener('change',async e=>{const t=e.target,f=t.dataset.f;if(!f)return set(e);const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
  try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;S.ui.tab='club';fill();done();return toast('Sicherung geladen.',o)}
+ if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;done();return toast('Hintergrund gespeichert.')}
  if(k==='photo'){const r=await readPhoto(file);await ready(r.photo);Object.assign(P_(w),r,{zoom:1,oy:.2});done();toast(r.cut?'Freigestelltes Foto erkannt.':'Foto gespeichert.')}
  else{const o=snap(),r=await readCrest(file);await ready(r.crest);const tm=T_(w),known=CLUBS.some(c=>c.n===tm.name);tm.crest=r.crest;const[a,b,c,d]=r.cols,sets=[[a,b||'#ffffff'],b&&c&&[a,b,c],b&&[b,a],c&&[a,c],d&&[a,b,d]].filter(Boolean);crestCols={who:w,sets:a?sets:[]};
   if(!known&&a){tm.c=[...(sets[1]?.length===3?sets[1]:sets[0])];if(w==='club')S.ui.way=0}done();toast(!known&&a?'Farben aus dem Wappen übernommen.':'Wappen gespeichert.',o)}}
