@@ -157,6 +157,7 @@ function list(x,y,w,h){const n=D.lineup.length||11,two=h/n<44,per=two?Math.ceil(
   if(D.style!=='kurve'){g.fillStyle=alpha(P.fg,.2);g.fillRect(cx,cy+rh-2,cw,2)}})}
 function draw(ctx,d){
  g=ctx;D=d;ST=STYLES[d.style];P=d.way;H=FORMATS[d.fmt].h;const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
+ if(D.subs){g.save();drawSub();g.restore();return}
  if(ST.neu){g.save();drawNew();g.restore();return}
  g.save();bg();
  const top=(story?130:44)+(s==='schal'?46:s==='licht'&&!story?20:0),bot=H-(story?150:44)-(s==='schal'?46:0),hs=sq?92:110;

@@ -4,7 +4,7 @@ const uid=()=>Math.random().toString(36).slice(2,9),last=n=>{const w=String(n).t
 const opt=(v,l,s)=>`<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(l)}</option>`;
 
 /* ---------- Daten ---------- */
-const club=n=>{const c=CLUBS.find(c=>c.n===n);return{name:c.n,short:c.s,c:[...c.c],crest:''}};
+const club=n=>{const c=CLUBS.find(c=>c.n===n);return{name:c.n,short:c.s,c:[...c.c],crest:'',crestRaw:'',crestCut:null}};
 function sample(){
  const names=['1 Jonas Brandt','4 Emre Yildiz','5 Lukas Hartwig','15 Malik Osei','23 Tim Kowalski','6 Noah Lindner','8 Can Demir','10 Leon Vogt','7 Samuel Adeyemo','11 Felix Reuter','9 Marko Petrović','21 Finn Albers','17 Ilias Benali','14 David Krause'];
  const players=names.map((t,i)=>({id:'p'+i,no:t.split(' ')[0],name:t.replace(/^\d+ /,''),photo:'',cut:false,zoom:1,oy:.2}));
@@ -16,9 +16,9 @@ const blank=()=>({v:1,sample:false,club:{name:'',short:'',c:['#1f4e8c','#ffffff'
  match:{opp:{name:'',short:'',c:['#6b7078','#ffffff'],crest:''},home:true,date:'',time:'15:00',venue:'',comp:'',us:0,them:0,ht:'',capt:'',goals:[],form:'4-4-2',lineup:[]},
  ui:{tab:'setup',step:1,tpl:'spieltag',style:'verlauf',way:0,fmt:'story',pid:'',pid2:'',assist:'',min:'',card:'gelb',photo:true,view:'liste',note:'',heads:{}}});
 // Sicherungsdatei prüfen, bevor sie die Daten ersetzt
-function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every(x=>/^#[0-9a-f]{6}$/i.test(x)),pic=x=>x===''||/^data:image\/(png|jpeg);base64,/.test(x),team=t=>t&&typeof t.name==='string'&&col(t.c)&&pic(t.crest);
+function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every(x=>/^#[0-9a-f]{6}$/i.test(x)),pic=x=>x===''||/^data:image\/(png|jpeg);base64,/.test(x),team=t=>t&&typeof t.name==='string'&&col(t.c)&&pic(t.crest)&&(!t.crestRaw||pic(t.crestRaw))&&(!t.crestCut||CUTS[t.crestCut.shape]&&['z','ox','oy','r','a','tol'].every(k=>Number.isFinite(t.crestCut[k])));
  return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
-const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(u.style==='voll'?'bild':['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
+const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(u.style==='voll'&&t!=='wechsel'?'bild':['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
 const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
 const bgSet=i=>{const s={tint:MOTIFS[i]?.75:.2,y:.5,z:1,...((S.bgset||{})[i]||{})};if(s.x===.5&&!s.m)delete s.x;return s}; // ohne x wählt die Vorlage die Lage selbst
 const bgPut=o=>{const i=bgId(S.ui.tpl);S.bgset=S.bgset||{};S.bgset[i]={...(S.bgset[i]||{}),...o,...('x'in o?{m:1}:{})}};
@@ -39,14 +39,12 @@ function trim(c,x){const{width:w,height:h}=c,d=x.getImageData(0,0,w,h).data;let 
  if(e<=a||f<=b)return c;const o=document.createElement('canvas');o.width=e-a+1;o.height=f-b+1;o.getContext('2d').drawImage(c,-a,-b);return o}
 async function readPhoto(file){const[c,x]=await shrink(file,1300),d=x.getImageData(0,0,c.width,c.height).data;let t=0;for(let i=3;i<d.length;i+=4)if(d[i]<40)t++;
  const cut=t/(d.length/4)>.06;return{photo:cut?trim(c,x).toDataURL('image/png'):c.toDataURL('image/jpeg',.88),cut}}
-async function readCrest(file){
- const[c,x]=await shrink(file,500),{width:w,height:h}=c,I=x.getImageData(0,0,w,h),d=I.data,white=i=>d[i*4+3]>200&&d[i*4]>238&&d[i*4+1]>238&&d[i*4+2]>238;
- const cs=[0,w-1,(h-1)*w,h*w-1];if(cs.every(white)){const q=[...cs],seen=new Uint8Array(w*h);while(q.length){const i=q.pop();if(seen[i]||!white(i))continue;seen[i]=1;d[i*4+3]=0;const X=i%w;if(X)q.push(i-1);if(X<w-1)q.push(i+1);if(i>=w)q.push(i-w);if(i<w*(h-1))q.push(i+w)}x.putImageData(I,0,0)}
+function crestColors(d){
  const m={};for(let i=0;i<d.length;i+=4){if(d[i+3]<200)continue;const k=[d[i]>>4,d[i+1]>>4,d[i+2]>>4].join();const b=m[k]||(m[k]=[0,0,0,0]);b[0]++;b[1]+=d[i];b[2]+=d[i+1];b[3]+=d[i+2]}
  const all=Object.values(m).sort((a,b)=>b[0]-a[0]),n=all.reduce((s,b)=>s+b[0],0),out=[];
  for(const b of all){const p=b.slice(1).map(v=>v/b[0]),near=out.find(o=>o.p.reduce((s,v,i)=>s+(v-p[i])**2,0)<4800);if(near)near.n+=b[0];else out.push({p,n:b[0]})}
  const cols=out.filter(o=>o.n/n>.05).map(o=>({h:hex(o.p),w:o.n*(1+(Math.max(...o.p)-Math.min(...o.p))/90)})).sort((a,b)=>b.w-a.w).slice(0,4).map(o=>o.h);
- return{crest:trim(c,x).toDataURL('image/png'),cols}}
+ return cols}
 
 /* ---------- Bild zusammenstellen ---------- */
 const P_=id=>S.players.find(p=>p.id===id);
@@ -56,14 +54,14 @@ function data(u=S.ui){
  const pd=p&&{...p,last:last(p.name),img:img(p.photo)},min=u.min?u.min+'. Minute':'';
  const score=m.home?`${m.us}:${m.them}`:`${m.them}:${m.us}`,date=m.date?new Date(m.date+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):'';
  const w=ways(S.club.c),way=w[u.way]||w[0];
- const o={style:u.style,way,fmt:u.fmt,club:us,home:m.home?us:op,away:m.home?op:us,comp:m.comp,head:u.heads[u.tpl]||t.head,score,shape:'player',photo:pd,bar:score};
+ const o={style:u.style,way,fmt:u.fmt,club:us,min:'',home:m.home?us:op,away:m.home?op:us,comp:m.comp,head:u.heads[u.tpl]||t.head,score,shape:'player',photo:pd,bar:score};
  const ev=()=>{o.name=pd?.name;o.sub=[pd?.no&&'Nummer '+pd.no,min].filter(Boolean).join(' · ')};
  switch(u.tpl){
   case'spieltag':o.name=date;o.sub=m.venue;o.bar=m.time||'VS'; break;
   case'anpfiff':o.name='Es geht los';o.sub=m.venue;o.bar='0:0'; break;
   case'absage':o.name=date;o.sub=u.note||'Neuer Termin folgt';o.bar='VS';break;
   case'tor':ev();break;
-  case'wechsel':o.name=pd?.name;o.sub=['für '+(p2?.name||'–'),min].filter(Boolean).join(' · ');break;
+  case'wechsel':o.subs=[p,p2].map(q=>q?{...q,last:last(q.name),first:q.name.trim().split(/\s+/).slice(0,-1).join(' '),img:img(q.photo)}:{no:'',last:'–',first:''});o.min=u.min;o.subHead=u.heads.wechsel||'Wechsel';break;
   case'karte':ev();o.card=u.card==='rot'?'#d81e2c':'#ffd500';o.head=u.heads.karte||(u.card==='rot'?'Rote Karte':'Gelbe Karte');break;
   case'motm':o.name=pd?.name;o.sub=pd?.no?'Nummer '+pd.no:'';break;
   case'neu':o.name=pd?.name;o.sub=u.note||(pd?.no?'Trägt ab sofort die '+pd.no:'');o.bar='';break;
@@ -90,6 +88,7 @@ function data(u=S.ui){
   absage:{lab:'Spielabsage',big:own||'Abgesagt',s2:when,ghost:'X',names:[o.home.n,o.away.n],info:[o.sub],bar:''}}[u.tpl];
  if(STYLES[u.style].neu)Object.assign(o,E);
  const mo=modeOf(u.tpl,u);if(mo==='ohne'||u.tpl==='absage'&&mo!=='bild')o.photo=null;if(mo==='bild')o.photo={none:1};
+ o.showP=mo==='spieler'||mo==='beides';
  o.duo=['spieltag','anpfiff','absage'].includes(u.tpl);
  if(mo==='bild'||mo==='beides'){const i=bgId(u.tpl,u),im=MOTIFS[i]?motif(i):img((S.bgs.find(b=>b.id===i)||{}).src);if(im)o.bg={img:im,...bgSet(i)}}
  return o}
@@ -122,7 +121,7 @@ const ways_=()=>ways(S.club.c);
 const sug=(q,who)=>{q=q.trim().toLowerCase();if(!q)return'';const n=s=>s.toLowerCase();const l=CLUBS.filter(c=>n(c.n).includes(q)||n(c.s)===q).slice(0,6);if(l.length===1&&n(l[0].n)===q)return'';return l.map(c=>`<button class="chip" data-a="pick" data-v="${who}|${esc(c.n)}">${dots(c.c)}${esc(c.n)}</button>`).join('')};
 const dots=c=>`<span class="dots">${c.map(x=>`<i style="background:${esc(x)}"></i>`).join('')}</span>`;
 const teamUI=(who,c)=>`${inp(who+'name',who+'.name',c.name,who==='club'?'Vereinsname':'Gegner','autocomplete="off" placeholder="Zum Beispiel FC Bayern"')}<div class="sug" id="sug-${who}" style="margin:10px 0"></div>
- <div class="row" style="margin:12px 0">${c.crest?`<img src="${esc(c.crest)}" alt="Wappen" style="height:64px;max-width:90px">`:''}<label class="up">${c.crest?'Wappen ersetzen':'Wappen hochladen'}<input type="file" accept="image/*" data-f="crest|${who}" id="cr-${who}"></label>${c.crest?`<button class="btn alt" data-a="nocrest" data-v="${who}">Entfernen</button>`:''}</div>
+ <div class="row" style="margin:12px 0">${c.crest?`<img src="${esc(c.crest)}" alt="Wappen" style="height:64px;max-width:90px">`:''}<label class="up">${c.crest?'Wappen ersetzen':'Wappen hochladen'}<input type="file" accept="image/*" data-f="crest|${who}" id="cr-${who}"></label>${c.crest?`<button class="btn alt" data-a="cut" data-v="${who}">Wappen zuschneiden</button><button class="btn alt" data-a="nocrest" data-v="${who}">Entfernen</button>`:''}</div>
  <div class="row">${c.c.map((x,i)=>`<label for="${who}c${i}">Farbe ${i+1}<input type="color" id="${who}c${i}" data-c="${who},${i}" value="${esc(x)}"></label>`).join('')}${c.c.length<3?`<button class="btn alt" data-a="addcol" data-v="${who}">Dritte Farbe</button>`:`<button class="btn alt" data-a="delcol" data-v="${who}">Dritte entfernen</button>`}</div>
  ${crestCols?.who===who&&crestCols.sets.length?`<h3>Aus dem Wappen erkannt</h3><div class="sug">${crestCols.sets.map((s,i)=>`<button class="chip" data-a="cols" data-v="${who},${i}">${dots(s)} Übernehmen</button>`).join('')}</div>`:''}
  <div class="grid" style="margin-top:12px">${inp(who+'short',who+'.short',c.short,'Kürzel','maxlength="4"')}</div>`;
@@ -205,7 +204,16 @@ async function out(name,blob){
  if(phone&&window.File&&navigator.canShare){const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return true}}
  if(phone&&blob.type==='image/png')return false;
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
+function crestSave(w,r,cols,fresh,o){const tm=T_(w),known=CLUBS.some(c=>c.n===tm.name);Object.assign(tm,r);const[a,b,c,d]=cols,sets=[[a,b||'#ffffff'],b&&c&&[a,b,c],b&&[b,a],c&&[a,c],d&&[a,b,d]].filter(Boolean);crestCols={who:w,sets:a?sets:[]};
+ const take=fresh&&!known&&a;if(take){tm.c=[...(sets[1]?.length===3?sets[1]:sets[0])];if(w==='club')S.ui.way=0}done();toast(take?'Farben aus dem Wappen übernommen.':'Wappen gespeichert.',o)}
 const ACT={
+cut(w){const t=T_(w);const src=t.crestRaw||t.crest;ready(src).then(im=>cutOpen(w,src,t.crestRaw&&t.crestCut,im)).catch(()=>toast('Das Wappen lässt sich nicht öffnen.'))},
+cutshape(v){const q=cutS.q;q.shape=v;if(v==='rund')q.a=0;if(v==='schild')q.a=-.19;cutDraw()},
+cutreset(){document.activeElement.blur();cutS.q=cutStart(cutS.im);cutDraw()},
+cutno(){cutClose()},
+async cutok(){const{who:w,src,im,q,fresh}=cutS,[c,x]=cutOut(q,im,500),d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>30)n++;
+ if(n<200)return $('#cuthint').textContent='So bleibt vom Wappen nichts übrig. Stell „Hintergrund weg“ niedriger.';
+ const o=snap(),cols=crestColors(d),crest=trim(c,x).toDataURL('image/png');await ready(crest);cutClose();crestSave(w,{crest,crestRaw:src,crestCut:q},cols,fresh,o)},
 fit(){const f=$('#fit');$('#fitr').innerHTML=FIT.map(([k,l,a,z])=>`<label for="fit${k}">${l}<input type="range" id="fit${k}" data-bg="${k}" min="${a}" max="${z}" step="0.01"></label>`).join('');f.hidden=false;document.body.style.overflow='hidden';$('#fitok').focus({preventScroll:true});fitDraw()},
 fitok(){fitClose()},
 fitreset(){const i=bgId(S.ui.tpl);if(S.bgset)delete S.bgset[i];document.activeElement.blur();save();fitDraw()},
@@ -226,7 +234,7 @@ goal(){const u=S.ui;if(!P_(u.pid))return toast('Lege zuerst einen Spieler an.');
 delgoal(v){const o=snap();S.match.goals.splice(+v,1);S.match.us=Math.max(0,S.match.us-1);done();toast('Tor gelöscht.',o)},
 newmatch(){const o=snap();Object.assign(S.match,{us:0,them:0,goals:[],ht:'',opp:{name:'',short:'',c:['#6b7078','#ffffff'],crest:''},date:'',time:''});done();toast('Neues Spiel angelegt.',o);$('#oppname')?.focus()},
 pick(v){const[w,n]=v.split('|');setTeam(w,n)},
-nocrest(w){const o=snap();T_(w).crest='';crestCols=null;done();toast('Wappen entfernt.',o)},
+nocrest(w){const o=snap();Object.assign(T_(w),{crest:'',crestRaw:'',crestCut:null});crestCols=null;done();toast('Wappen entfernt.',o)},
 addcol(w){T_(w).c.push('#111111');done()},delcol(w){T_(w).c.length=2;if(w==='club')S.ui.way=0;done()},
 cols(v){const[w,i]=v.split(',');T_(w).c=[...crestCols.sets[i]];if(w==='club')S.ui.way=0;done()},
 addp(){const p={id:uid(),no:'',name:'',photo:'',cut:false,zoom:1,oy:.2};S.players.unshift(p);edit=p.id;done();$('#pn').focus()},
@@ -235,7 +243,7 @@ bulk(){const o=snap(),n=addLines();edit=null;fill();done();toast(n+' Spieler üb
 delp(v){const o=snap();S.players=S.players.filter(p=>p.id!==v);S.match.lineup=S.match.lineup.map(i=>i===v?'':i);done();toast('Spieler gelöscht.',o)},
 clearp(){const o=snap();S.players=S.players.filter(p=>!/^p\d+$/.test(p.id));S.match.goals=[];S.match.lineup=S.match.lineup.map(i=>P_(i)?i:'');S.sample=false;fill();done();toast('Beispielspieler gelöscht.',o)},
 nophoto(){const o=snap();P_(edit).photo='';done();toast('Foto entfernt.',o)},
-async save(){const c=document.createElement('canvas');await Promise.all([S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(S.ui.tpl))?.src,P_(S.ui.pid)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
+async save(){const c=document.createElement('canvas');await Promise.all([S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(S.ui.tpl))?.src,P_(S.ui.pid)?.photo,P_(S.ui.pid2)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
  const name=[S.ui.tpl,S.club.short||'team',S.ui.fmt].join('-').toLowerCase().replace(/[^a-z0-9-]/g,'')+'.png';
  const bin=atob(c.toDataURL('image/png').split(',')[1]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const blob=new Blob([buf],{type:'image/png'}); // toBlob wartet nach einem Tippen teils Sekunden
  if(dl)try{await dl.save({filename:name,data:blob});return toast('Bild gespeichert.')}catch{}
@@ -244,6 +252,8 @@ async save(){const c=document.createElement('canvas');await Promise.all([S.club.
 function fill(){const n=goalsN(),l=S.match.lineup;l.length=Math.min(l.length,n);while(l.length<n)l.push('');for(let i=0;i<n;i++)if(!P_(l[i]))l[i]=S.players.find(p=>!l.includes(p.id))?.id||'';if(!P_(S.ui.pid))S.ui.pid=S.players[0]?.id||'';if(!P_(S.ui.pid2))S.ui.pid2=S.players[1]?.id||''}
 $('#fitv').addEventListener('pointerdown',e=>{e.preventDefault();document.activeElement.blur();try{e.target.setPointerCapture(e.pointerId)}catch(x){}fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 $('#fitv').addEventListener('pointermove',fitMove);['pointerup','pointercancel'].forEach(n=>$('#fitv').addEventListener(n,e=>{if(fingers.delete(e.pointerId))save()}));
+$('#cutv').addEventListener('pointerdown',e=>{e.preventDefault();document.activeElement.blur();try{e.target.setPointerCapture(e.pointerId)}catch(x){}cutF.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+$('#cutv').addEventListener('pointermove',cutMove);['pointerup','pointercancel'].forEach(n=>$('#cutv').addEventListener(n,e=>cutF.delete(e.pointerId)));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cutS)cutClose()});
 $('#fit').addEventListener('change',()=>save());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fit').hidden)fitClose()});
 $('#dlgx').onclick=()=>$('#dlg').close?$('#dlg').close():$('#dlg').removeAttribute('open');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.v)});
@@ -254,6 +264,7 @@ const set=(e)=>{const t=e.target,d=t.dataset;
   if(b==='form'){fill();done();return}
   if(t.tagName==='SELECT'){done();return}shell();save();paint()}
  if(d.c){const[w,i]=d.c.split(',');T_(w).c[i]=v5(t.value);if(w==='club'&&e.type==='change')S.ui.way=0;shell();save();paint()}
+ if(d.cut)return cutSet(d.cut,+t.value);
  if(d.bg){bgPut({[d.bg]:'xy'.includes(d.bg)?1-t.value:+t.value});return fitDraw()}
  if(d.lu!=null&&e.type==='change'){const l=S.match.lineup,j=l.indexOf(t.value);if(t.value&&j>=0)l[j]=l[d.lu];l[d.lu]=t.value;done()}};
 const v5=x=>x.toLowerCase();
@@ -262,8 +273,7 @@ document.addEventListener('change',async e=>{const t=e.target,f=t.dataset.f;if(!
  try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;S.ui.tab='club';fill();done();return toast('Sicherung geladen.',o)}
  if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return ACT.fit()}
  if(k==='photo'){const r=await readPhoto(file);await ready(r.photo);Object.assign(P_(w),r,{zoom:1,oy:.2});done();toast(r.cut?'Freigestelltes Foto erkannt.':'Foto gespeichert.')}
- else{const o=snap(),r=await readCrest(file);await ready(r.crest);const tm=T_(w),known=CLUBS.some(c=>c.n===tm.name);tm.crest=r.crest;const[a,b,c,d]=r.cols,sets=[[a,b||'#ffffff'],b&&c&&[a,b,c],b&&[b,a],c&&[a,c],d&&[a,b,d]].filter(Boolean);crestCols={who:w,sets:a?sets:[]};
-  if(!known&&a){tm.c=[...(sets[1]?.length===3?sets[1]:sets[0])];if(w==='club')S.ui.way=0}done();toast(!known&&a?'Farben aus dem Wappen übernommen.':'Wappen gespeichert.',o)}}
+ else{const[c,x]=await shrink(file,900),d=x.getImageData(0,0,c.width,c.height).data;let a=0;for(let i=3;i<d.length;i+=4)if(d[i]<250){a=1;break}const src=a?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9);cutOpen(w,src,null,await ready(src))}}
  catch{toast('Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.')}});
 
 /* ---------- Start ---------- */
