@@ -47,7 +47,7 @@ function motif(k){
  return motifCache[k]=c}
 // Bild in eine Fläche legen und in die Vereinsfarbe tauchen
 function bgIn(x,y,w,h,veil=0){const b=D.bg;if(!b)return;const im=b.img,r=Math.max(w/im.width,h/im.height)*b.z,iw=im.width*r,ih=im.height*r;
- g.save();g.beginPath();g.rect(x,y,w,h);g.clip();let dx=(w-iw)*b.x;if(D.shape==='lineup'&&D.view==='liste'&&w===W)dx=Math.min(0,dx+w*.24*(1-Math.abs(2*b.x-1))); // Bildmitte neben die Namen
- g.drawImage(im,x+dx,y+(h-ih)*b.y,iw,ih);
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const rx=iw-w,auto=D.shape==='lineup'&&D.view==='liste'&&w===W&&rx>1?Math.max(0,.5-.24*w/rx):.5,bx=b.x==null?auto:b.x; // ohne eigene Einstellung: Bildmitte neben die Namen
+ b.box={x:bx,rx,ry:ih-h};g.drawImage(im,x-rx*bx,y+(h-ih)*b.y,iw,ih);
  g.globalCompositeOperation='color';g.fillStyle=alpha(P.glow,b.tint);g.fillRect(x,y,w,h);g.globalCompositeOperation='source-over';
  g.fillStyle=alpha(P.glow,b.tint*.22);g.fillRect(x,y,w,h);if(veil){g.fillStyle=alpha(P.bg,veil);g.fillRect(x,y,w,h)}g.restore()}

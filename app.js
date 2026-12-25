@@ -20,7 +20,9 @@ function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every
  return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
 const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(u.style==='voll'?'bild':['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
 const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
-const bgSet=i=>({tint:MOTIFS[i]?.75:.2,x:.5,y:.5,z:1,...((S.bgset||{})[i]||{})});
+const bgSet=i=>{const s={tint:MOTIFS[i]?.75:.2,y:.5,z:1,...((S.bgset||{})[i]||{})};if(s.x===.5&&!s.m)delete s.x;return s}; // ohne x wählt die Vorlage die Lage selbst
+const bgPut=o=>{const i=bgId(S.ui.tpl);S.bgset=S.bgset||{};S.bgset[i]={...(S.bgset[i]||{}),...o,...('x'in o?{m:1}:{})}};
+const hasBg=()=>['bild','beides'].includes(modeOf(S.ui.tpl));
 let S,edit=null,crestCols=null,before=null;
 const dbp=new Promise(r=>{try{const q=indexedDB.open('matchday-studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const load=async()=>{const d=await dbp;if(!d)return null;return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})};
@@ -132,9 +134,20 @@ function bgUI(){const t=S.ui.tpl,mo=modeOf(t),i=bgId(t),b=bgSet(i),own=!MOTIFS[i
  const list=[...(S.bgs||[]).map((x,n)=>[x.id,'Foto '+(n+1)]).reverse(),...Object.entries(MOTIFS)];
  return`<h2>Bild</h2><div class="sug" style="margin-bottom:14px">${Object.entries(MODES).filter(([k])=>t!=='absage'||k==='bild'||k==='ohne').map(([k,v])=>`<button class="chip" data-a="mode" data-v="${k}" aria-pressed="${mo===k}">${v}</button>`).join('')}</div>
  ${mo==='bild'||mo==='beides'?`<div class="strip">${list.map(([k,v])=>`<button class="th" data-a="bg" data-v="${k}" aria-pressed="${i===k}"><canvas data-bgth="${k}" width="180" height="240" aria-hidden="true"></canvas>${v}</button>`).join('')}</div>
- <div class="row"><label class="up">Eigenes Foto hochladen<input type="file" id="bgfile" accept="image/*" data-f="bg|x"></label>${own?'<button class="btn alt" data-a="delbg">Foto löschen</button>':''}</div>
+ <div class="row" style="margin-bottom:24px"><label class="up">Eigenes Foto hochladen<input type="file" id="bgfile" accept="image/*" data-f="bg|x"></label>${own?'<button class="btn alt" data-a="delbg">Foto löschen</button>':''}</div>
  ${mo==='beides'&&pl&&pl.photo&&!pl.cut?'<p class="mute">Das Foto dieses Spielers hat noch seinen eigenen Hintergrund und verdeckt das Bild. Stelle ihn frei, wie unter Kader beschrieben.</p>':''}
- <div class="grid" style="margin:14px 0 22px">${[['tint','Vereinsfarbe',0,1],['z','Größe',1,2.5],['x','Links oder rechts',0,1],['y','Oben oder unten',0,1]].map(([k,l,a,z])=>`<label for="bg${k}">${l}<input type="range" id="bg${k}" data-bg="${k}" min="${a}" max="${z}" step="0.02" value="${esc(b[k])}"></label>`).join('')}</div>`:''}`}
+ `:''}`}
+/* Anpassen: Vorschau und Regler zusammen auf einem Bildschirm, Verschieben mit dem Finger */
+let fitB=null,fitRaf,fingers=new Map();
+const FIT=[['z','Größe',1,3],['x','Links oder rechts',0,1],['y','Oben oder unten',0,1],['tint','Vereinsfarbe',0,1]];
+function fitDraw(){cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(()=>{if($('#fit').hidden)return;render($('#fitv'),S.ui,900);fitB=D.bg&&D.bg.box;if(!fitB)return;const b=bgSet(bgId(S.ui.tpl)),r={x:fitB.rx>2,y:fitB.ry>2};
+ for(const[k]of FIT){const e=$('#fit'+k);if(document.activeElement!==e||fingers.size)e.value=k==='x'?1-fitB.x:k==='y'?1-b.y:b[k];if(k==='x'||k==='y')e.disabled=!r[k]}
+ $('#fithint').textContent=r.x&&r.y?'Schieb das Bild mit dem Finger. Mit zwei Fingern machst du es größer.':'Schieb das Bild mit dem Finger. Größer geht es in alle Richtungen.'})}
+function fitClose(){$('#fit').hidden=true;document.body.style.overflow='';fingers.clear();done();const b=$('#fitbtn');if(b)b.focus({preventScroll:true})}
+function fitMove(e){const o=fingers.get(e.pointerId);if(!o||!fitB)return;const l=[...fingers.values()],n={x:e.clientX,y:e.clientY},b=bgSet(bgId(S.ui.tpl)),lim=(v,a,z)=>Math.min(z,Math.max(a,v));
+ if(l.length===2){const q=l[0]===o?l[1]:l[0],d=(a)=>Math.hypot(a.x-q.x,a.y-q.y);bgPut({z:lim(b.z*d(n)/Math.max(20,d(o)),1,3)})}
+ else if(l.length===1){const f=1080/$('#fitv').getBoundingClientRect().width,p={};if(fitB.rx>2)p.x=fitB.x=lim(fitB.x-(n.x-o.x)*f/fitB.rx,0,1);if(fitB.ry>2)p.y=lim(b.y-(n.y-o.y)*f/fitB.ry,0,1);bgPut(p)}
+ fingers.set(e.pointerId,n);fitDraw()}
 const VIEWS={
 setup(){const k=S.ui.step,m=S.match,nav=(t,b=1)=>`<div class="row" style="margin-top:22px"><button class="btn" data-a="next">${t}</button>${b?'<button class="btn alt" data-a="back">Zurück</button>':''}${before||k===1?`<button class="btn alt" data-a="cancel">${before?'Abbrechen':'Erst mit Beispiel ansehen'}</button>`:''}</div>`;
  return`<div style="max-width:640px;margin:auto"><p class="mute" style="margin-top:0">Schritt ${k} von 3</p>${k===1?`<h2>Wie heißt dein Verein?</h2>${teamUI('club',S.club)}<p class="mute">Bekannte Vereine bringen ihre Farben mit. Für alle anderen liest die App sie aus dem Wappen.</p>${nav('Weiter zum Kader',0)}`:
@@ -143,10 +156,10 @@ setup(){const k=S.ui.step,m=S.match,nav=(t,b=1)=>`<div class="row" style="margin
 make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  const th=(k,v,l,on,o)=>`<button class="th" data-a="ui" data-v="${k},${v}" aria-pressed="${on}"><canvas data-th='${JSON.stringify(o)}' aria-hidden="true"></canvas>${l}</button>`;
  return`<div class="strip" id="tpls">${Object.entries(TPL).map(([k,v])=>`<button class="chip" data-a="ui" data-v="tpl,${k}" aria-pressed="${u.tpl===k}">${v.n}</button>`).join('')}</div>
- <div class="make"><div class="stage"><canvas id="view" role="img" aria-label="Vorschau ${t.n}"></canvas>
+ <div class="make"><div class="stage"><canvas id="view" role="img" aria-label="Vorschau ${t.n}"${hasBg()?' data-a="fit" style="cursor:pointer"':''}></canvas>
  <div class="row" style="justify-content:center">${Object.entries(FORMATS).map(([k,v])=>`<button class="chip" data-a="ui" data-v="fmt,${k}" aria-pressed="${u.fmt===k}">${v.n} ${v.s}</button>`).join('')}</div>
  <button class="btn" data-a="save" id="savebtn">Bild speichern</button>
- <label class="up">Foto als Hintergrund<input type="file" id="bgquick" accept="image/*" data-f="bg|x"></label></div>
+ <div class="row" style="justify-content:center">${hasBg()?'<button class="btn alt" data-a="fit" id="fitbtn">Bild verschieben</button>':''}<label class="up">Foto als Hintergrund<input type="file" id="bgquick" accept="image/*" data-f="bg|x"></label></div></div>
  <div><h2>Stil</h2><div class="strip">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>
  <h2>Farben von ${esc(S.club.name)}</h2><div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>
  ${bgUI()}
@@ -193,6 +206,9 @@ async function out(name,blob){
  if(phone&&blob.type==='image/png')return false;
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
 const ACT={
+fit(){const f=$('#fit');$('#fitr').innerHTML=FIT.map(([k,l,a,z])=>`<label for="fit${k}">${l}<input type="range" id="fit${k}" data-bg="${k}" min="${a}" max="${z}" step="0.01"></label>`).join('');f.hidden=false;document.body.style.overflow='hidden';$('#fitok').focus({preventScroll:true});fitDraw()},
+fitok(){fitClose()},
+fitreset(){const i=bgId(S.ui.tpl);if(S.bgset)delete S.bgset[i];document.activeElement.blur();save();fitDraw()},
 mode(v){(S.ui.mode=S.ui.mode||{})[S.ui.tpl]=v;done()},
 bg(v){(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=v;done()},
 delbg(){const o=snap(),i=bgId(S.ui.tpl);S.bgs=S.bgs.filter(b=>b.id!==i);if(S.bgset)delete S.bgset[i];done();toast('Foto gelöscht.',o)},
@@ -226,6 +242,9 @@ async save(){const c=document.createElement('canvas');await Promise.all([S.club.
  else if(!window.claude&&await out(name,blob))return;
  $('#dlg img').src=c.toDataURL('image/png');$('#dlg').showModal?$('#dlg').showModal():$('#dlg').setAttribute('open','')}};
 function fill(){const n=goalsN(),l=S.match.lineup;l.length=Math.min(l.length,n);while(l.length<n)l.push('');for(let i=0;i<n;i++)if(!P_(l[i]))l[i]=S.players.find(p=>!l.includes(p.id))?.id||'';if(!P_(S.ui.pid))S.ui.pid=S.players[0]?.id||'';if(!P_(S.ui.pid2))S.ui.pid2=S.players[1]?.id||''}
+$('#fitv').addEventListener('pointerdown',e=>{e.preventDefault();document.activeElement.blur();try{e.target.setPointerCapture(e.pointerId)}catch(x){}fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+$('#fitv').addEventListener('pointermove',fitMove);['pointerup','pointercancel'].forEach(n=>$('#fitv').addEventListener(n,e=>{if(fingers.delete(e.pointerId))save()}));
+$('#fit').addEventListener('change',()=>save());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fit').hidden)fitClose()});
 $('#dlgx').onclick=()=>$('#dlg').close?$('#dlg').close():$('#dlg').removeAttribute('open');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.v)});
 const set=(e)=>{const t=e.target,d=t.dataset;
@@ -235,13 +254,13 @@ const set=(e)=>{const t=e.target,d=t.dataset;
   if(b==='form'){fill();done();return}
   if(t.tagName==='SELECT'){done();return}shell();save();paint()}
  if(d.c){const[w,i]=d.c.split(',');T_(w).c[i]=v5(t.value);if(w==='club'&&e.type==='change')S.ui.way=0;shell();save();paint()}
- if(d.bg){const i=bgId(S.ui.tpl);S.bgset=S.bgset||{};S.bgset[i]={...bgSet(i),[d.bg]:+t.value};save();paint()}
+ if(d.bg){bgPut({[d.bg]:'xy'.includes(d.bg)?1-t.value:+t.value});return fitDraw()}
  if(d.lu!=null&&e.type==='change'){const l=S.match.lineup,j=l.indexOf(t.value);if(t.value&&j>=0)l[j]=l[d.lu];l[d.lu]=t.value;done()}};
 const v5=x=>x.toLowerCase();
 document.addEventListener('input',e=>{if(e.target.tagName!=='SELECT')set(e)});
 document.addEventListener('change',async e=>{const t=e.target,f=t.dataset.f;if(!f)return set(e);const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
  try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;S.ui.tab='club';fill();done();return toast('Sicherung geladen.',o)}
- if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return toast('Hintergrund gespeichert.')}
+ if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return ACT.fit()}
  if(k==='photo'){const r=await readPhoto(file);await ready(r.photo);Object.assign(P_(w),r,{zoom:1,oy:.2});done();toast(r.cut?'Freigestelltes Foto erkannt.':'Foto gespeichert.')}
  else{const o=snap(),r=await readCrest(file);await ready(r.crest);const tm=T_(w),known=CLUBS.some(c=>c.n===tm.name);tm.crest=r.crest;const[a,b,c,d]=r.cols,sets=[[a,b||'#ffffff'],b&&c&&[a,b,c],b&&[b,a],c&&[a,c],d&&[a,b,d]].filter(Boolean);crestCols={who:w,sets:a?sets:[]};
   if(!known&&a){tm.c=[...(sets[1]?.length===3?sets[1]:sets[0])];if(w==='club')S.ui.way=0}done();toast(!known&&a?'Farben aus dem Wappen übernommen.':'Wappen gespeichert.',o)}}
