@@ -68,13 +68,19 @@ function drawNew(){
  if(!full&&s==='verlauf'||!full&&s==='schatten'){
   const x0=W*(line?.4:.32),fh=line?H:bt+bh*.45;const c0=s==='schatten'?mix(PH,base,.35):PH;
   g.fillStyle=c0;g.fillRect(x0,0,W-x0,H);grad(x0,0,W*.98,0,x0-1,0,W-x0+1,H,base,[[0,1],[.12,.92],[1,0]]);
-  if(D.bg){bgIn(0,0,W,H);grad(0,0,W,0,0,0,W,H,base,line?[[0,.95],[.45,.85],[1,.25]]:[[0,.9],[.4,.66],[1,.06]])}
+  if(D.bg){bgIn(0,0,W,H);grad(0,0,W,0,0,0,W,H,base,line?[[0,.95],[.42,.8],[.8,.12],[1,.04]]:[[0,.9],[.4,.66],[1,.06]])}
   if(s==='schatten')ghost(base);
   const px=W*(line?.46:.4),py=rect?0:line?H*.12:H*.07;
   if(D.photo)person(D.photo,rect?x0:px,py,rect?W-x0:W-px+20,rect?(line?H:Math.max(fh,H*.8)):fh-py,c0);else away2(px,top+130,W-px-40,bt-top-160,c0);
   if(rect)grad(x0-1,0,x0+W*.34,0,x0-1,0,W*.34+1,H,base,[[0,1],[.2,.85],[1,0]]);
   if(!line)grad(0,H,0,bt-190*k,0,bt-190*k,W,H-bt+190*k,base,[[0,1],[Math.min(.86,bh/(H-bt+190*k)+.16),.93],[1,0]]);else grad(0,H,0,H*.72,0,H*.72,W,H*.28+1,base,[[0,.9],[1,0]])}
- if(full&&s!=='panel')bgIn(0,0,W,H,.72);
+ if(!full&&s==='voll'){ // Foto über die ganze Fläche, nur hinter der Schrift abgedunkelt oder aufgehellt
+  g.fillStyle=PH;g.fillRect(0,0,W,H);bgIn(0,0,W,H);
+  if(rect)person(D.photo,0,0,W,H,PH);else if(D.photo)person(D.photo,W*(line?.46:.4),H*.1,W-W*(line?.46:.4)+20,line?H*.9:bt+bh*.45-H*.1,PH);
+  grad(0,0,W,0,0,0,W,H,base,line?[[0,.86],[.4,.7],[.72,.12],[1,0]]:[[0,.74],[.4,.5],[.75,.08],[1,0]]);
+  if(!line)grad(0,H,0,bt-190*k,0,bt-190*k,W,H-bt+190*k,base,[[0,.95],[Math.min(.86,bh/(H-bt+190*k)+.1),.78],[1,0]]);
+  if(!D.bg&&!D.photo)away2(W*.4,top+130,W*.56,bt-top-160,PH)}
+ if(full&&s!=='panel')bgIn(0,0,W,H,s==='voll'?.55:.72);
  if(full&&s==='schatten')ghost(base);
  if(!full&&s==='diagonal'){
   const a=W*.65,b=W*.455;g.save();poly([[b,H],[W,H],[W,0],[a,0]]);g.clip();g.fillStyle=PH;g.fillRect(0,0,W,H);bgIn(b,0,W-b,H);grad(b,0,W*.86,0,0,0,W,H,mix(P.glow,'#000000',.45),[[0,.75],[1,0]]);

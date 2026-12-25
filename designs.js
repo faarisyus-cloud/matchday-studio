@@ -2,6 +2,7 @@
 const FORMATS={story:{n:'Story',s:'9:16',h:1920},post:{n:'Beitrag',s:'4:5',h:1350},quad:{n:'Quadrat',s:'1:1',h:1080}};
 const STYLES={
  verlauf:{n:'Verlauf',neu:1,h:['italic 400','DM Serif Display'],t:['600','Barlow Condensed']},
+ voll:{n:'Vollbild',neu:1,h:['italic 400','DM Serif Display'],t:['600','Barlow Condensed']},
  schatten:{n:'Schatten',neu:1,h:['italic 400','DM Serif Display'],t:['600','Barlow Condensed']},
  panel:{n:'Panel',neu:1,h:['italic 400','DM Serif Display'],t:['600','Barlow Condensed']},
  diagonal:{n:'Diagonale',neu:1,h:['italic 800','Barlow Condensed'],t:['600','Barlow Condensed']},
@@ -120,7 +121,7 @@ function bar(y,h,mid){ // Heim | Mitte | Gast
 /* ---------- Hintergründe ---------- */
 function bg(){
  g.fillStyle=P.bg;g.fillRect(0,0,W,H);
- if(D.shape==='lineup'&&(D.style==='clean'||D.style==='schal'))bgIn(0,0,W,H,.68);
+ if(D.shape==='lineup'&&(D.style==='clean'||D.style==='schal')){bgIn(0,0,W,H,.3);if(D.bg)grad(0,0,W,0,0,0,W,H,P.bg,[[0,.7],[.5,.55],[1,0]])}
  if(D.style==='clean'){g.fillStyle=P.ac;g.fillRect(0,0,20,H)}
  if(D.style==='kurve'){bgIn(0,0,W,H,.5);
   poly([[W*.62,0],[W,0],[W,H*.2],[W*.12,H],[0,H],[0,H*.74]],D.bg?alpha(P.bg2,.35):P.bg2);

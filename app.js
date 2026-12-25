@@ -18,9 +18,9 @@ const blank=()=>({v:1,sample:false,club:{name:'',short:'',c:['#1f4e8c','#ffffff'
 // Sicherungsdatei prüfen, bevor sie die Daten ersetzt
 function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every(x=>/^#[0-9a-f]{6}$/i.test(x)),pic=x=>x===''||/^data:image\/(png|jpeg);base64,/.test(x),team=t=>t&&typeof t.name==='string'&&col(t.c)&&pic(t.crest);
  return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
-const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
+const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(u.style==='voll'?'bild':['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
 const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
-const bgSet=i=>({tint:.75,x:.5,y:.5,z:1,...((S.bgset||{})[i]||{})});
+const bgSet=i=>({tint:MOTIFS[i]?.75:.2,x:.5,y:.5,z:1,...((S.bgset||{})[i]||{})});
 let S,edit=null,crestCols=null,before=null;
 const dbp=new Promise(r=>{try{const q=indexedDB.open('matchday-studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const load=async()=>{const d=await dbp;if(!d)return null;return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})};
@@ -145,7 +145,8 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  return`<div class="strip" id="tpls">${Object.entries(TPL).map(([k,v])=>`<button class="chip" data-a="ui" data-v="tpl,${k}" aria-pressed="${u.tpl===k}">${v.n}</button>`).join('')}</div>
  <div class="make"><div class="stage"><canvas id="view" role="img" aria-label="Vorschau ${t.n}"></canvas>
  <div class="row" style="justify-content:center">${Object.entries(FORMATS).map(([k,v])=>`<button class="chip" data-a="ui" data-v="fmt,${k}" aria-pressed="${u.fmt===k}">${v.n} ${v.s}</button>`).join('')}</div>
- <button class="btn" data-a="save" id="savebtn">Bild speichern</button></div>
+ <button class="btn" data-a="save" id="savebtn">Bild speichern</button>
+ <label class="up">Foto als Hintergrund<input type="file" id="bgquick" accept="image/*" data-f="bg|x"></label></div>
  <div><h2>Stil</h2><div class="strip">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>
  <h2>Farben von ${esc(S.club.name)}</h2><div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>
  ${bgUI()}
@@ -240,7 +241,7 @@ const v5=x=>x.toLowerCase();
 document.addEventListener('input',e=>{if(e.target.tagName!=='SELECT')set(e)});
 document.addEventListener('change',async e=>{const t=e.target,f=t.dataset.f;if(!f)return set(e);const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
  try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;S.ui.tab='club';fill();done();return toast('Sicherung geladen.',o)}
- if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;done();return toast('Hintergrund gespeichert.')}
+ if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return toast('Hintergrund gespeichert.')}
  if(k==='photo'){const r=await readPhoto(file);await ready(r.photo);Object.assign(P_(w),r,{zoom:1,oy:.2});done();toast(r.cut?'Freigestelltes Foto erkannt.':'Foto gespeichert.')}
  else{const o=snap(),r=await readCrest(file);await ready(r.crest);const tm=T_(w),known=CLUBS.some(c=>c.n===tm.name);tm.crest=r.crest;const[a,b,c,d]=r.cols,sets=[[a,b||'#ffffff'],b&&c&&[a,b,c],b&&[b,a],c&&[a,c],d&&[a,b,d]].filter(Boolean);crestCols={who:w,sets:a?sets:[]};
   if(!known&&a){tm.c=[...(sets[1]?.length===3?sets[1]:sets[0])];if(w==='club')S.ui.way=0}done();toast(!known&&a?'Farben aus dem Wappen übernommen.':'Wappen gespeichert.',o)}}

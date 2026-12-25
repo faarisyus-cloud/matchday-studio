@@ -54,7 +54,7 @@ input[type=color]{padding:4px;width:64px}input[type=range]{padding:0;border:0;ac
 .dots{display:inline-flex}.dots i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);margin-inline-start:-5px}.dots i:first-child{margin:0}
 .up{display:inline-grid;place-items:center;min-height:48px;padding:0 20px;border-radius:12px;background:var(--soft);font:700 17px Barlow,sans-serif;cursor:pointer;position:relative}
 .up input{position:absolute;inset:0;opacity:0;min-height:0;height:100%;cursor:pointer}.up:focus-within{outline:3px solid var(--ink)}
-.edit .up,.edit .btn.alt{background:var(--bg)}
+.stage .up,.edit .up,.edit .btn.alt{background:var(--bg)}
 #toast{position:fixed;left:16px;right:16px;bottom:18px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600;z-index:5}
 #toast[hidden]{display:none}#toast button{background:none;border:0;color:inherit;font:700 16px Barlow;text-decoration:underline;min-height:40px;cursor:pointer}
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:16px;max-width:min(460px,94vw)}dialog img{display:block;max-width:100%;max-height:62vh;margin:0 auto 12px}dialog:not([open]){display:none}dialog[open]{position:fixed;top:5vh;left:0;right:0;margin:auto;z-index:6;box-shadow:0 0 0 100vmax rgba(0,0,0,.7)}dialog::backdrop{background:rgba(0,0,0,.7)}
@@ -67,5 +67,5 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding
 <main id="main"><p>Wird geladen …</p></main>
 <div id="toast" role="status" hidden><span></span><button hidden>Rückgängig</button></div>
 <dialog id="dlg"><img alt="Fertiges Bild"><p>Halte das Bild gedrückt und wähle „In Fotos sichern“. Am Computer geht das mit Rechtsklick.</p><button class="btn" id="dlgx">Schließen</button></dialog>
-<script src="clubs.js?v=2"></script><script src="designs.js?v=2"></script><script src="backgrounds.js?v=2"></script><script src="styles2.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="clubs.js?v=3"></script><script src="designs.js?v=3"></script><script src="backgrounds.js?v=3"></script><script src="styles2.js?v=3"></script><script src="app.js?v=3"></script>
 </body></html>
