@@ -547,19 +547,20 @@ function scCut(c,b){const k=Math.max(1,Math.min(4,220/Math.max(b.w,b.h))),raw=do
  const q={...cutStart(raw),tol:.1},[o,y]=cutOut(q,raw,220),all=o.width*o.height,d=y.getImageData(0,0,o.width,o.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;
  if(n<all*.3){q.tol=0;const[o2,y2]=cutOut(q,raw,220);return{crest:o2.toDataURL('image/png'),crestRaw:raw.toDataURL('image/png'),crestCut:q,cols:scColors(y2.getImageData(0,0,o2.width,o2.height).data)}}
  return{crest:trim(o,y).toDataURL('image/png'),crestRaw:raw.toDataURL('image/png'),crestCut:q,cols:scColors(d)}}
-async function scGo(files){const me=sc={st:'busy',rows:[],title:'',own:''};$('#scan').hidden=false;document.body.style.overflow='hidden';scUI();let seen=0;
+async function scGo(files,add){const old_=add&&sc&&sc.st==='ok'?sc:null,had=old_?old_.rows.length:0,me=sc=old_?{...old_,st:'busy',prev:old_,rows:old_.rows.map(r=>({...r}))}:{st:'busy',rows:[],title:'',own:'',gone:[],no:0};$('#scan').hidden=false;document.body.style.overflow='hidden';scUI();let seen=0;
  try{for(const f of files){let c;try{[c]=await shrink(f,2600)}catch(e){continue}seen++;const w=await scWords(c);if(sc!==me)return;const r=scRows(w,c.width),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;const bs=scCrests(d,c.width,c.height,r);let l=r.rows.map((z,i)=>({...z,b:bs[i]}));
    if(!r.table){const m=l.filter(z=>z.b);l=m.length>=l.length*.5?m:[]}// ohne Zahlen: nur Zeilen mit Wappen, sonst wären es Menüpunkte
-   me.title=me.title||r.title;for(const z of l){const old=me.rows.find(q=>scSame(q.name,z.name));if(old)continue;me.rows.push({...z,b:null,id:me.rows.length,...(z.b?scCut(c,z.b):{})})}c.width=0}
-  if(sc!==me)return;if(!seen)throw new Error('bild');me.st=me.rows.length?'ok':'leer';const o=me.rows.find(r=>scSame(r.name,S.club.name));me.own=o?String(o.id):scTake()?'':'-'}
- catch(e){if(sc!==me)return;me.st=e.message==='bild'?'bild':'netz'}scLater();scUI()}
-const scTake=()=>!!S.sample||!S.club.name.trim(); // Beispielverein oder noch keiner: dann wird der gewählte Verein deiner
+   me.title=me.title||r.title;for(const z of l){if(me.gone.some(n=>scSame(n,z.name)))continue;const old=me.rows.find(q=>scSame(q.raw,z.name)||scSame(q.name,z.name));if(old){if(old.pts==null&&z.pts!=null)for(const k of ['sp','s','u','n','t','g','d','pts'])old[k]=z[k];if(!old.crest&&z.b)Object.assign(old,scCut(c,z.b));continue}me.rows.push({...z,b:null,raw:z.name,id:me.no++,...(z.b?scCut(c,z.b):{})})}c.width=0}
+  if(sc!==me)return;if(!seen)throw new Error('bild');me.st=me.rows.length?'ok':'leer';const o=me.rows.find(r=>scSame(r.name,S.club.name));if(!old_||me.own===''||me.own==='-'&&o)me.own=o?String(o.id):scTake()?'':'-';if(old_){delete me.prev;const n=me.rows.length-had;toast(n===1?'1 neuer Verein dazugekommen.':n?n+tr(' neue Vereine dazugekommen.'):'Auf dem Bild war kein neuer Verein.')}}
+ catch(e){if(sc!==me)return;if(old_){sc=old_;toast(e.message==='bild'?'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.':'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.')}else me.st=e.message==='bild'?'bild':'netz'}scLater();scUI()}
+const scTake=()=>!S.club.name.trim()||!!S.sample&&(!!S.league.demo||S.club.name==='FC Schalke 04'); // Beispielverein oder noch keiner: dann wird der gewählte Verein deiner
 function scUI(){const s=sc,B=(a,l,k)=>`<button class="btn${k?'':' alt'}" data-a="${a}">${l}</button>`,more='<label class="up">Anderes Bild<input type="file" accept="image/*" multiple data-f="scan|x"></label>';
  const num=r=>[r.sp!=null?r.sp+' '+tr('Spiele'):'',r.t!=null?r.t+':'+r.g:r.d!=null?signed(r.d):'',r.pts!=null?r.pts+' '+tr('Punkte'):''].filter(Boolean).join(', ');
  $('#scan').innerHTML=trHtml(s.st==='busy'?`<div class="scm"><p role="status">Die Tabelle wird gelesen …</p><p class="mute">Beim ersten Mal dauert es etwas länger. Dein Bild bleibt auf diesem Gerät.</p></div><div class="row">${B('scx','Abbrechen')}</div>`:
  s.st!=='ok'?`<div class="scm"><p role="status">${{leer:'Auf diesem Bild habe ich keine Tabelle gefunden.',bild:'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.',netz:'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.'}[s.st]}</p>${s.st==='leer'?'<p class="mute">Mach das Bildschirmfoto so, dass alle Vereinsnamen ganz zu sehen sind.</p>':''}</div><div class="row">${B('scx','Abbrechen')}${more}</div>`:
  `<div class="scl"><h2 id="sch">${s.rows.length} Vereine gefunden</h2><p class="mute">Schau kurz drüber. Falsch gelesene Namen kannst du hier gleich verbessern.</p>
  <div class="scq"><label for="scown">Welcher Verein ist deiner?<select id="scown" data-sc="own"><option value="">Bitte auswählen</option>${s.rows.map(r=>opt(r.id,r.name,s.own)).join('')}${opt('-','Keiner davon',s.own)}</select></label><label for="sclg">Name der Liga<input id="sclg" data-sc="title" maxlength="30" value="${esc(s.title)}"></label></div>
+ <div class="scm2"><label class="up">Weiteres Bild dazunehmen<input type="file" accept="image/*" multiple data-f="scan|add"></label><p class="mute">Passt die Tabelle nicht auf ein Bild? Nimm die nächsten Bilder dazu. Vereine, die doppelt sind, zählen nur einmal.</p></div>
  <div class="scr">${s.rows.map(r=>`<div>${r.crest?`<img src="${esc(r.crest)}" alt="">`:'<i></i>'}<span><input data-sc="n${r.id}" value="${esc(r.name)}" maxlength="60" autocomplete="off" aria-label="Vereinsname"><small>${r.crest?dots(scCol(r)):''}${esc(num(r))}</small></span><button class="ic" data-a="scdel" data-v="${r.id}" aria-label="Verein weglassen">×</button></div>`).join('')}</div></div><div class="row scb">${B('scx','Abbrechen')}${B('scok','Übernehmen',1)}</div>`)}
 const scCol=r=>{const[a,b,c]=r.cols||[];return a?[a,b||'#ffffff',...(c?[c]:[])]:[...NEUTRAL]};
 function scClose(){const b=sc&&sc.st==='busy';sc=null;$('#scan').hidden=true;$('#scan').innerHTML='';document.body.style.overflow='';if(b)scEnd()}
@@ -574,8 +575,8 @@ function scPut(){const o=snap(),l=S.league,rows=sc.rows.filter(r=>r.name.trim())
 const scUp=(l,k)=>`<label class="up${k||''}">${l}<input type="file" accept="image/*" multiple data-f="scan|x"></label>`;
 
 const ACT={
-scx(){scClose()},
-scdel(i){sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(sc.own===i)sc.own='';if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
+scx(){if(sc&&sc.prev){sc=sc.prev;scEnd();return scUI()}scClose()},
+scdel(i){const x=sc.rows.find(r=>String(r.id)===i);if(x)sc.gone.push(x.raw);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(sc.own===i)sc.own='';if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
 scok(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner ist.');const e=$('#scown');e.scrollIntoView({block:'center'});return e.focus()}scPut()},
 look(v){look=v;try{localStorage.setItem('look',v)}catch(e){}ui()},
 setlang(v){if(v!==LANG)ACT.lang()},
@@ -722,7 +723,7 @@ document.addEventListener('change',e=>e.target.dataset.f?upload(e.target):set(e)
 // Wird die Ansicht neu gezeichnet, solange die Fotoauswahl offen ist, meldet sich das alte Feld nur noch direkt
 document.addEventListener('click',e=>{const t=e.target;if(t.type==='file')t.onchange=()=>{if(!document.contains(t))upload(t)}});
 async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
- if(k==='scan'){const l=[...t.files];t.value='';return scGo(l)}
+ if(k==='scan'){const l=[...t.files];t.value='';return l.length?scGo(l,w==='add'):0}
  try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;delete S.match.g0;S.ui.tab='start';fill();done();return toast('Sicherung geladen.',o)}
  if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return ACT.fit()}
  if(k==='eigen'){await frPic(file);t.value='';return}
