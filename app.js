@@ -520,13 +520,18 @@ lteams(){const l=S.league,now=today(),gs=[...l.games].sort((a,b)=>(a.date||'9')<
  ${next.length?'<h3>Nächste Spiele</h3><p class="mute">Tippe ein Spiel an, dann siehst du alle Bilder dazu.</p>'+next.map(gameRow).join(''):''}${past.length?'<h3>Gespielt</h3>'+past.map(gameRow).join(''):''}</section>`}</div>`},
 club(){return`<div class="two"><section><h2>Dein Verein</h2><p class="mute">Tippe den Namen ein und wähle deinen Verein, dann kommen die Farben von selbst. Steht er nicht in der Liste, lade das Wappen hoch: Die App liest die Farben daraus.</p>${teamUI('club',S.club)}${sponUI()}</section>
  <section><h2>So sehen deine Designs aus</h2><div class="strip">${Object.keys(STYLES).slice(0,4).map((k,i)=>`<button class="th" data-a="go" data-v="${k},${i%ways_().length}"><canvas data-th='${JSON.stringify({style:k,way:i%ways_().length,tpl:'tor',fmt:'story'})}' style="height:230px"></canvas>${STYLES[k].n}</button>`).join('')}</div><p class="mute">Verein, Kader und Fotos bleiben auf diesem Gerät. Fotos und Wappen brauchst du mit Erlaubnis, bei Kindern die der Eltern.</p></section></div>`},
-settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}<p class="mute">Deine Grafiken bleiben gleich, nur die App sieht anders aus.</p><h2 style="margin-top:28px">Sprache</h2><div class="row">${[['de','Deutsch'],['en','English']].map(([k,v])=>`<button class="chip" data-a="setlang" data-v="${k}" aria-pressed="${LANG===k}">${v}</button>`).join('')}</div></section>
+settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}<p class="mute">Deine Grafiken bleiben gleich, nur die App sieht anders aus.</p><div class="row" style="margin-top:20px"><button class="btn alt" data-a="intro">Einleitung ansehen</button></div><h2 style="margin-top:28px">Sprache</h2><div class="row">${[['de','Deutsch'],['en','English']].map(([k,v])=>`<button class="chip" data-a="setlang" data-v="${k}" aria-pressed="${LANG===k}">${v}</button>`).join('')}</div></section>
  <section><h2>Daten</h2><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
 let shown='';
 function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+tone+accent+seg+mview+lview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
  if(same){document.querySelectorAll(Q).forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('#pan'))$('#pan').scrollTop=ps||0}
  else if(S.ui.tab==='make')document.querySelectorAll('.pan [aria-pressed=true]').forEach(e=>{const q=e.closest('.strip');if(q&&e.offsetParent)q.scrollLeft=e.offsetLeft-q.offsetLeft-q.clientWidth/2+e.offsetWidth/2});
- if(f)document.getElementById(f)?.focus({preventScroll:true});paint()}
+ if(f)document.getElementById(f)?.focus({preventScroll:true});paint();enterAnim(same)}
+// Bewegung nur beim Wechsel der Ansicht, nicht bei jeder Eingabe
+let animT;function enterAnim(same){const m=$('#main');clearTimeout(animT);m.classList.remove('enter');if(same)return;void m.offsetWidth;m.classList.add('enter');animT=setTimeout(()=>m.classList.remove('enter'),900)}
+// Kleiner Jubel beim Tor
+function cheer(){const d=document.createElement('div');d.className='cheer';d.setAttribute('aria-hidden','true');const c=['#ffffff',S.club.c[0],S.club.c[1]||'#ffd500','#ffd500'];d.innerHTML=`<b>${tr('Tor!')}</b>`+Array.from({length:36},(_,i)=>`<i style="left:${(i*37+7)%100}%;background:${esc(c[i%4])};animation-delay:${(i%9)*.05}s;-webkit-transform:rotate(${i*47}deg)"></i>`).join('');document.body.appendChild(d);setTimeout(()=>d.remove(),1900)}
+document.addEventListener('touchstart',()=>{},{passive:true}); // damit iPhones das Eindrücken der Knöpfe zeigen
 let toastT,undo;function toast(t,u){const e=$('#toast'),f=typeof u==='function';e.children[0].textContent=tr(t);e.children[1].textContent=tr(f?'Text kopieren':'Rückgängig');e.children[1].hidden=!u;undo=u;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,u?8000:4000)}
 $('#toast').children[1].onclick=()=>{if(typeof undo==='function')return undo();S=undo;if(S.ui.tab==='match'&&mview!=='list')mview=game(S.match.gid)?'game':'list';opened=JSON.stringify(picNow());$('#toast').hidden=true;done()};
 const snap=()=>JSON.parse(JSON.stringify(S));
@@ -583,6 +588,7 @@ function scPut(){const o=snap(),l=S.league,rows=sc.rows.filter(r=>r.name.trim())
 const scUp=(l,k)=>`<label class="up${k||''}">${l}<input type="file" accept="image/*" multiple data-f="scan|x"></label>`;
 
 const ACT={
+intro(){intro()},
 scx(){if(sc&&sc.prev){sc=sc.prev;scEnd();return scUI()}scClose()},
 scdel(i){const x=sc.rows.find(r=>String(r.id)===i);if(x)sc.gone.push(x.raw);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(sc.own===i)sc.own='';if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
 scok(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner ist.');const e=$('#scown');e.scrollIntoView({block:'center'});return e.focus()}scPut()},
@@ -624,8 +630,8 @@ pt(v){const[k,n]=v.split(',');S.match[k]=Math.max(0,S.match[k]+ +n);done()},
 goalv(){adopt();if(!S.match.gid)return toast('Lege zuerst ein Spiel an.');qmin=minuteNow();from=S.ui.tab==='match'?'match':'start';S.ui.tab='goal';done();scrollTo(0,0)},
 goalx(){ACT.edback()},
 qm(n){qmin=String(Math.max(1,Math.min(130,(parseInt(qmin)||0)+ +n)));$('#qmin').value=qmin},
-qg(id){const o=snap(),m=S.match,sc=()=>m.home?m.us+':'+m.them:m.them+':'+m.us;if(id==='them'){m.them++;done();return toast(tr('Es steht ')+sc()+'.',o)}m.us++;if(id==='-'){done();return toast(tr('Es steht ')+sc()+'.',o)}
- m.goals.push({pid:id,min:qmin});m.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));sync();enter('tor');Object.assign(S.ui,{tab:'make',pid:id,min:qmin,assist:'',note:''});tool='inhalt';done();scrollTo(0,0);toast(tr('Tor! Es steht ')+sc()+'.',o)},
+qg(id){const o=snap(),m=S.match,sc=()=>m.home?m.us+':'+m.them:m.them+':'+m.us;if(id==='them'){m.them++;done();return toast(tr('Es steht ')+sc()+'.',o)}m.us++;if(id==='-'){done();cheer();return toast(tr('Es steht ')+sc()+'.',o)}
+ m.goals.push({pid:id,min:qmin});m.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));sync();enter('tor');Object.assign(S.ui,{tab:'make',pid:id,min:qmin,assist:'',note:''});tool='inhalt';done();scrollTo(0,0);cheer();toast(tr('Tor! Es steht ')+sc()+'.',o)},
 lv(v){adopt();lview=v;edit=ng=null;tedit=pair='';crestCols=null;if(S.ui.tab!=='league')S.ui.tab='league';done();scrollTo(0,0)},
 lgo(){sync();const t=S.ui.tpl;if(t==='ergebnisse'&&roundNow())rsel=roundNow().id;S.ui.tab='league';ACT.lv(t==='tabelle'?'table':'res')},
 te(v){tedit=tedit===v?'':v;ui()},
@@ -644,7 +650,7 @@ delr(i){const o=snap();rounds().find(r=>r.id===rsel).g.splice(+i,1);done();toast
 rimg(){S.ui.rid=rsel;ACT.ui('tpl,ergebnisse')},
 spo(){S.sponoff=!S.sponoff;done()},spd(){S.spondark=!S.spondark;done()},
 delsp(id){const o=snap();S.sponsors=S.sponsors.filter(x=>x.id!==id);done();toast('Logo gelöscht.',o)},
-goal(){const u=S.ui;if(!P_(u.pid))return toast('Lege zuerst einen Spieler an.');const o=snap();S.match.goals.push({pid:u.pid,min:u.min});S.match.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));S.match.us++;done();toast('Tor eingetragen.',o)},
+goal(){const u=S.ui;if(!P_(u.pid))return toast('Lege zuerst einen Spieler an.');const o=snap();S.match.goals.push({pid:u.pid,min:u.min});S.match.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));S.match.us++;done();cheer();toast('Tor eingetragen.',o)},
 delgoal(v){const o=snap();S.match.goals.splice(+v,1);S.match.us=Math.max(0,S.match.us-1);done();toast('Tor gelöscht.',o)},
 opp(id){const o=snap(),t=tm(id),old=S.match.opp.id;if(old===id){S.match.opp.name=t.name;return done()}if(old)S.match.opp.name=tm(old).name;crestCols=null;oppTo(t);done();if(old)toast('Gegner geändert.',o)},
 open(id){adopt();if(S.ui.tab==='make'){openGame(game(id));return done()}openGame(game(id));S.ui.tab='match';mview='game';edit=ng=null;crestCols=null;done();scrollTo(0,0)},
@@ -694,7 +700,7 @@ $('#cutv').addEventListener('pointerdown',e=>{e.preventDefault();document.active
 $('#cutv').addEventListener('pointermove',cutMove);['pointerup','pointercancel'].forEach(n=>$('#cutv').addEventListener(n,e=>cutF.delete(e.pointerId)));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cutS)cutClose()});
 $('#manv').addEventListener('pointerdown',manDown);$('#manv').addEventListener('pointermove',manMove);['pointerup','pointercancel'].forEach(n=>$('#manv').addEventListener(n,manUp));$('#manv').addEventListener('wheel',manWheel,{passive:false});addEventListener('resize',()=>man&&manDraw());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&man)manClose()});
 Object.assign(ACT,FREE_ACT);$('#freev').addEventListener('pointerdown',frDown);$('#freev').addEventListener('pointermove',frMove);['pointerup','pointercancel'].forEach(n=>$('#freev').addEventListener(n,frUp));document.addEventListener('keydown',frKey);addEventListener('resize',()=>frOpen&&frDraw());
-$('#fit').addEventListener('change',()=>save());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fit').hidden)fitClose();if(e.key==='Escape'&&sc)scClose()});
+$('#fit').addEventListener('change',()=>save());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fit').hidden)fitClose();if(e.key==='Escape'&&sc)scClose();if(e.key==='Escape'&&IN)introClose()});
 $('#dlgc').onclick=async()=>{$('#dlgc').textContent=tr(await capPut(capFull(),$('#dlg'))?'Kopiert':'Kopieren klappt hier nicht')};
 $('#dlgx').onclick=()=>$('#dlg').close?$('#dlg').close():$('#dlg').removeAttribute('open');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.v)});
@@ -744,8 +750,14 @@ async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)retu
  else{const[c,x]=await shrink(file,900),d=x.getImageData(0,0,c.width,c.height).data;let a=0;for(let i=3;i<d.length;i+=4)if(d[i]<250){a=1;break}const src=a?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9);cutOpen(w,src,null,await ready(src))}}
  catch{toast('Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.')}}
 
+// Einleitung: Bilder mit dem Beispielverein zeichnen, ohne die eigenen Daten anzufassen
+let demoS=null;
+function introPic(cv,o,w){const keep=S;demoS=demoS&&demoS.l===LANG?demoS:{l:LANG,s:{...sample(),bgs:[]}};S=demoS.s;try{render(cv,{...S.ui,mode:{},bg:{},ty:{},fx:{},heads:{},...o},w)}finally{S=keep}}
+const intro=()=>{const go=()=>introOpen(introPic,()=>{scrollTo(0,0);ui()},()=>{ACT.lang();go()});(document.fonts&&document.fonts.load?Promise.all(['400 40px Anton','700 40px "Barlow Condensed"','600 40px Barlow','800 40px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve()).then(go,go)};
+
 /* ---------- Start ---------- */
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
 (async()=>{S=await load()||blank();if(S.ui.tab==='make'||S.ui.tab==='goal'||!VIEWS[S.ui.tab])S.ui.tab='start';fill();adopt();trPage();ui();
+ let seen;try{seen=localStorage.getItem('intro')}catch(e){seen=1}if(!seen)intro();
 })();
 }
