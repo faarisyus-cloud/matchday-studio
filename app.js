@@ -27,7 +27,7 @@ const okLeague=(l,team)=>{const str=(o,...k)=>k.every(x=>o[x]==null||typeof o[x]
  return str(l,'name')&&Array.isArray(l.teams)&&l.teams.every(t=>team(t)&&id(t.id)&&str(t,'short','venue'))&&Array.isArray(l.games)&&l.games.every(g=>g&&id(g.id)&&id(g.tid)&&l.teams.some(t=>t.id===g.tid)&&str(g,'date','time','comp','venue','ht','capt')&&Number.isInteger(g.us)&&Number.isInteger(g.them)&&Array.isArray(g.goals)&&(!g.g||Object.entries(g.g).every(([k,v])=>TPL[k]&&okPic(v)))&&(!g.lineup||Array.isArray(g.lineup)&&g.lineup.every(x=>typeof x==='string')&&FORMS[g.form]!=null))&&okRounds(l)};
 // Sicherungsdatei prüfen, bevor sie die Daten ersetzt
 function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every(x=>/^#[0-9a-f]{6}$/i.test(x)),pic=x=>x===''||/^data:image\/(png|jpeg);base64,/.test(x),team=t=>t&&typeof t.name==='string'&&col(t.c)&&pic(t.crest)&&(!t.crestRaw||pic(t.crestRaw))&&(!t.crestCut||CUTS[t.crestCut.shape]&&['z','ox','oy','r','a','tol'].every(k=>Number.isFinite(t.crestCut[k])));
- return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo)&&(!p.photo2||pic(p.photo2))&&(!p.raw||pic(p.raw))&&(!p.at||Array.isArray(p.at)&&p.at.every(Number.isFinite)))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.ui.ty||Object.values(d.ui.ty).every(okTy))&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(!d.ui.tsty||!!TSTY[d.ui.tsty])&&(!d.sponsors||Array.isArray(d.sponsors)&&d.sponsors.every(b=>b&&/^\w+$/.test(b.id)&&b.src&&pic(b.src)))&&(!d.league||okLeague(d.league,team))&&(d.match.opp.id==null||/^\w*$/.test(d.match.opp.id))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
+ return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo)&&(!p.photo2||pic(p.photo2))&&(!p.raw||pic(p.raw))&&(!p.at||Array.isArray(p.at)&&p.at.every(Number.isFinite)))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.ui.ty||Object.values(d.ui.ty).every(okTy))&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(d.tags==null||typeof d.tags==='string')&&(!d.ui.tsty||!!TSTY[d.ui.tsty])&&(!d.sponsors||Array.isArray(d.sponsors)&&d.sponsors.every(b=>b&&/^\w+$/.test(b.id)&&b.src&&pic(b.src)))&&(!d.league||okLeague(d.league,team))&&(d.match.opp.id==null||/^\w*$/.test(d.match.opp.id))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
 const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(TPL[t].lg?'bild':u.style==='voll'&&t!=='wechsel'?'bild':['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
 const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
 const bgSet=i=>{const s={tint:MOTIFS[i]?.75:.2,y:.5,z:1,...((S.bgset||{})[i]||{})};if(s.x===.5&&!s.m)delete s.x;return s}; // ohne x wählt die Vorlage die Lage selbst
@@ -171,7 +171,7 @@ function paint(){glyphs();cancelAnimationFrame(raf);raf=requestAnimationFrame(()
 
 /* ---------- Oberfläche ---------- */
 const TABS={start:'Start',match:'Spiel',squad:'Kader',league:'Liga',club:'Verein'};
-const IC={start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
+const IC={text:'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
  inhalt:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',schrift:'M5 6V4h14v2M12 4v16M9 20h6',plus:'M12 5v14M5 12h14',check:'M5 13l4 4L19 7',stil:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',farbe:'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z',foto:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9h.01',format:'M7 3h10v18H7z',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 /* Aussehen der App: gilt für das Gerät, nicht für den Verein */
@@ -199,7 +199,7 @@ const lookPic=k=>{const c=S.club.c[0],on=best(c,[S.club.c[1]||'#ffffff'],3),t=mi
 const lookUI=()=>`<div class="looks">${Object.entries(LOOKS).map(([k,v])=>`<button class="look" data-a="look" data-v="${k}" aria-pressed="${look===k}">${lookPic(k)}${v}</button>`).join('')}</div>`;
 const GROUPS={vor:['Vor dem Spiel','Vorher',['spieltag','aufstellung','anpfiff','absage']],live:['Während des Spiels','Live',['tor','wechsel','karte','halbzeit']],nach:['Nach dem Spiel','Danach',['endstand','motm','ergebnisse','tabelle']],team:['Rund ums Team','Team',['neu','geburtstag']]};
 let seg='vor',tool='inhalt';
-const TOOLS={inhalt:'Inhalt',stil:'Stil',farbe:'Farbe',schrift:'Schrift',foto:'Foto',format:'Format'};
+const TOOLS={inhalt:'Inhalt',text:'Text',stil:'Stil',farbe:'Farbe',schrift:'Schrift',foto:'Foto',format:'Format'};
 const thumb=(k,w=260)=>`<canvas data-th='{"tpl":"${k}","fmt":"story"}' data-w="${w}" width="${w}" height="${Math.round(w*16/9)}" aria-hidden="true"></canvas>`;
 const START={
 dark:()=>`<div class="seg">${Object.entries(GROUPS).map(([k,v])=>`<button data-a="seg" data-v="${k}" aria-pressed="${seg===k}">${v[1]}</button>`).join('')}</div><div class="slides" id="slides">${GROUPS[seg][2].map(k=>`<button class="slide" data-a="ui" data-v="tpl,${k}">${thumb(k,540)}<b>${TPL[k].n}</b><span class="pill">Bearbeiten</span></button>`).join('')}</div>`,
@@ -236,6 +236,19 @@ const gameRow=x=>{const t=tm(x.tid),en=LANG!=='de',d=x.date?new Date(x.date+'T12
 const BULK=n=>`<label for="bulk">Ein Spieler pro Zeile, Nummer zuerst<textarea id="bulk" rows="${n}" placeholder="1 Max Muster&#10;4 Ali Beispiel"></textarea></label>`;
 const addLines=()=>{const l=$('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;for(const t of l){const m=t.match(/^(\d{1,3})?[\s.,;:)\-]*(.*)$/);if(m[2]){n++;S.players.push({id:uid(),no:m[1]||'',name:m[2].slice(0,40),photo:'',cut:false,zoom:1,oy:.2})}}return n};
 const MODES={bild:'Hintergrundbild',spieler:'Spieler',beides:'Spieler vor Hintergrund',ohne:'Ohne Bild'};
+// Text zum Posten: capV merkt sich die Fassung je Vorlage, capE eigene Änderungen
+const capV={},capE={};
+function capCtx(){const u=S.ui,m=S.match,q=P_(u.pid),q2=P_(u.pid2),as=P_(u.assist),en=LANG!=='de',loc=en?'en-GB':'de-DE',day=x=>x?new Date(x+'T12:00').toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long'}):'',n=x=>x&&x.name.trim(),lg=S.league,s=u.tpl==='tabelle'?standings():[],i=s.findIndex(z=>z.id==='club'),r=u.tpl==='tabelle'?rounds().filter(r=>r.g.map(entry).some(x=>x.x!=null)).pop():roundNow(u),me=s[i],up=lg.up||0;let gap='';
+ if(me&&i>0&&me.sp&&up&&i>=up){const g=s[up-1].p-me.p;gap=en?`${g} ${g===1?'point':'points'} behind the top ${up}`:g?`Abstand auf Platz ${up}: ${g} ${g===1?'Punkt':'Punkte'}`:`Punktgleich mit Platz ${up}`}
+ return{tpl:u.tpl,us:S.club.name.trim()||tr('Dein Verein'),club:S.club.name.trim(),usS:S.club.short,opp:m.opp.name.trim(),oppS:m.opp.short,home:m.home,venue:m.venue,comp:m.comp,time:m.time,day:day(m.date),today:!!m.date&&m.date===today(),my:m.us,their:m.them,ht:m.ht,min:String(u.min||'').trim(),assist:as&&as.id!==u.pid?n(as):'',p:n(q),no:q&&q.no,p2:n(q2),red:u.card==='rot',note:u.note,coach:S.club.coach,
+  scorers:Object.values(m.goals.reduce((a,x)=>{const z=P_(x.pid);if(z)(a[x.pid]=a[x.pid]||{n:last(z.name),t:[]}).t.push(x.min?x.min+(en?'’':'.'):'');return a},{})).map(x=>{const t=x.t.filter(Boolean);return x.n+(t.length?` (${t.join(', ')})`:x.t.length>1?` (${x.t.length})`:'')}),
+  line:m.lineup.map(P_).filter(Boolean).map(z=>[z.no,z.name.trim()].filter(Boolean).join(' ')+(m.capt===z.id?' (C)':'')),league:lg.name,round:r?r.name:'',res:u.tpl==='ergebnisse'&&r?r.g.map(entry).filter(x=>whoT(x.a)&&whoT(x.b)).map(x=>`${whoN(x.a)} ${x.x==null||x.y==null?'–':x.x+':'+x.y} ${whoN(x.b)}`):[],pos:me&&me.sp?i+1:0,pts:me?me.p:0,gap,tags:S.tags,emoji:!S.noemo}}
+function capNow(){const c=capCtx(),en=LANG!=='de';return{body:capText(c,capV[S.ui.tpl]||0,en),tags:capTags(c,en)}}
+const capFull=()=>{const c=capNow();return capE[c.body]!=null?capE[c.body]:c.body+'\n\n'+c.tags};
+const capUI=()=>`<div class="row capb" style="margin-bottom:12px"><button class="btn" data-a="capc">Text kopieren</button><button class="btn alt" data-a="capn">Anderer Text</button></div><label for="cap">Text zum Posten<textarea id="cap" data-cap="1" rows="8">${esc(capFull())}</textarea></label><div class="sug" style="margin:12px 0 14px"><button class="chip" data-a="capm" aria-pressed="${!S.noemo}">Emojis</button>${capE[capNow().body]!=null?'<button class="chip" data-a="capo">Meine Änderungen verwerfen</button>':''}</div><label for="tags">Eigene Hashtags, immer dabei<input id="tags" data-tags="1" value="${esc(S.tags||'')}" maxlength="200" placeholder="#MeinVerein #NurZusammen" autocapitalize="off" autocorrect="off"></label>`;
+// Ältere Geräte können die Zwischenablage nur über ein markiertes Textfeld füllen
+async function capPut(t,box){try{await navigator.clipboard.writeText(t);return true}catch{}const e=document.createElement('textarea');e.value=t;e.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';(box||document.body).append(e);e.select();e.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch{}e.remove();return ok}
+async function capCopy(){toast(await capPut(capFull())?'Text kopiert. Füge ihn jetzt in deinem Beitrag ein.':'Kopieren klappt hier nicht. Markiere den Text und kopiere ihn von Hand.')}
 const manBtn=p=>p.photo&&(!p.cut||p.raw)?`<button class="btn${p.cut?' alt':''}" data-a="man" data-v="${p.id}">${p.cut?'Freistellung nachbessern':'Spieler freistellen'}</button>`:'';
 async function manAsk(id,go){const p=P_(id),old=p.cut&&p.raw,src=old?p.raw:p.photo,im=await ready(src),oi=old?await ready(p.photo):null;if(!im||old&&!oi)return toast('Das Foto lässt sich nicht öffnen.');manOpen(im,go,(photo,at)=>{const o=snap(),q=P_(id);if(!q)return;if(photo)Object.assign(q,{photo,cut:true,raw:src,at,zoom:1,oy:.2});else if(old)Object.assign(q,{photo:src,cut:false,raw:'',at:null,zoom:1,oy:.2});done();toast(photo?'Spieler freigestellt.':'Foto mit Hintergrund gespeichert.',photo||old?o:undefined)},old?{im:oi,at:p.at||[0,0]}:null)}
 // Stil Poster: Spielerfoto und kleines zweites Foto direkt im Editor
@@ -348,6 +361,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  <div class="edp"><div class="pan" id="pan">
  ${pan('stil',t.lg?`<div class="strip">${Object.entries(TSTY).map(([k,v])=>th('tsty',k,v.n,styOf(u)===k,{tsty:k})).join('')}</div>`:`<div class="strip">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>${allBtn('style')}`)}
  ${pan('farbe',`<div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>${allBtn('way')}`)}
+ ${pan('text',capUI())}
  ${pan('schrift',typeUI())}
  ${pan('foto',bgUI())}
  ${pan('format',`<div class="row" style="flex-wrap:nowrap">${Object.entries(FORMATS).map(([k,v])=>`<button class="fm" data-a="ui" data-v="fmt,${k}" aria-pressed="${u.fmt===k}"><i style="height:${Math.round(30*v.h/1080)}px"></i>${v.n} ${v.s}</button>`).join('')}</div>`)}
@@ -397,8 +411,8 @@ function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+seg+mview+lview),s
  if(same){document.querySelectorAll(Q).forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('#pan'))$('#pan').scrollTop=ps||0}
  else if(S.ui.tab==='make')document.querySelectorAll('.pan [aria-pressed=true]').forEach(e=>{const q=e.closest('.strip');if(q&&e.offsetParent)q.scrollLeft=e.offsetLeft-q.offsetLeft-q.clientWidth/2+e.offsetWidth/2});
  if(f)document.getElementById(f)?.focus({preventScroll:true});paint()}
-let toastT,undo;function toast(t,u){const e=$('#toast');e.children[0].textContent=tr(t);e.children[1].hidden=!u;undo=u;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,u?8000:4000)}
-$('#toast').children[1].onclick=()=>{S=undo;if(S.ui.tab==='match'&&mview!=='list')mview=game(S.match.gid)?'game':'list';opened=JSON.stringify(picNow());$('#toast').hidden=true;done()};
+let toastT,undo;function toast(t,u){const e=$('#toast'),f=typeof u==='function';e.children[0].textContent=tr(t);e.children[1].textContent=tr(f?'Text kopieren':'Rückgängig');e.children[1].hidden=!u;undo=u;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,u?8000:4000)}
+$('#toast').children[1].onclick=()=>{if(typeof undo==='function')return undo();S=undo;if(S.ui.tab==='match'&&mview!=='list')mview=game(S.match.gid)?'game':'list';opened=JSON.stringify(picNow());$('#toast').hidden=true;done()};
 const snap=()=>JSON.parse(JSON.stringify(S));
 const done=()=>{adopt();save();ui()};
 const T_=w=>w==='club'?S.club:w==='opp'?S.match.opp:tm(w==='team'?edit:w)||S.match.opp;
@@ -424,6 +438,7 @@ tool(v){tool=v;ui()},
 lang(){const sm=S.sample&&[['venue','Heimstadion'],['comp','20. Spieltag']].filter(([k,v])=>S.match[k]===tr(v));LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}if(sm){const same=S.club.venue===S.match.venue;sm.forEach(([k,v])=>S.match[k]=tr(v));if(same)S.club.venue=S.match.venue}trPage();$('#toast').hidden=true;done()},
 cut(w){const t=T_(w);const src=t.crestRaw||t.crest;ready(src).then(im=>cutOpen(w,src,t.crestRaw&&t.crestCut,im)).catch(()=>toast('Das Wappen lässt sich nicht öffnen.'))},
 man(id){manAsk(id,true)},
+capn(){capV[S.ui.tpl]=((capV[S.ui.tpl]||0)+1)%CAPN;ui()},capo(){delete capE[capNow().body];ui()},capm(){S.noemo=!S.noemo;done()},capc(){capCopy()},
 mango(){manRun()},mankeep(){manClose()},manraw(){const f=man.cb;manClose();f(null)},
 manmode(v){man.mode=v;manUI()},manundo(){manBack();manUI()},
 async manok(){const q=manResult();if(!q)return void($('#manhint').textContent=tr('So bleibt vom Spieler nichts übrig. Hol ihn mit „Zurückholen“ wieder.'));const f=man.cb;await ready(q.photo);manClose();f(q.photo,q.at)},
@@ -511,10 +526,10 @@ nophoto(){const o=snap();Object.assign(P_(edit),{photo:'',cut:false,raw:'',at:nu
 async save(){const c=document.createElement('canvas');await Promise.all([...(S.sponsors||[]).map(x=>x.src),...(TPL[S.ui.tpl].lg?S.league.teams.map(t=>t.crest):[]),S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(S.ui.tpl))?.src,P_(S.ui.pid)?.photo,P_(S.ui.pid)?.photo2,P_(S.ui.pid2)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
  const name=[S.ui.tpl,S.club.short||'team',S.ui.fmt].join('-').toLowerCase().replace(/[^a-z0-9-]/g,'')+'.png';
  const bin=atob(c.toDataURL('image/png').split(',')[1]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const blob=new Blob([buf],{type:'image/png'}); // toBlob wartet nach einem Tippen teils Sekunden
- if(dl)try{await dl.save({filename:name,data:blob});picOk();return toast('Bild gespeichert.')}catch{}
- else if(!window.claude){const w=await out(name,blob);if(w===true)picOk();if(w)return}
+ if(dl)try{await dl.save({filename:name,data:blob});picOk();return toast('Bild gespeichert.',()=>capCopy())}catch{}
+ else if(!window.claude){const w=await out(name,blob);if(w===true){picOk();toast('Dazu gibt es einen fertigen Text.',()=>capCopy())}if(w)return}
  picOk();
- $('#dlg img').src=c.toDataURL('image/png');$('#dlg').showModal?$('#dlg').showModal():$('#dlg').setAttribute('open','')}};
+ $('#dlgc').textContent=tr('Text kopieren');$('#dlg img').src=c.toDataURL('image/png');$('#dlg').showModal?$('#dlg').showModal():$('#dlg').setAttribute('open','')}};
 function fill(){mig();const n=goalsN(),l=S.match.lineup;l.length=Math.min(l.length,n);while(l.length<n)l.push('');for(let i=0;i<n;i++)if(!P_(l[i]))l[i]=S.players.find(p=>!l.includes(p.id))?.id||'';if(!P_(S.ui.pid))S.ui.pid=S.players[0]?.id||'';if(!P_(S.ui.pid2))S.ui.pid2=S.players[1]?.id||''}
 $('#fitv').addEventListener('pointerdown',e=>{e.preventDefault();document.activeElement.blur();try{e.target.setPointerCapture(e.pointerId)}catch(x){}fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 $('#fitv').addEventListener('pointermove',fitMove);['pointerup','pointercancel'].forEach(n=>$('#fitv').addEventListener(n,e=>{if(fingers.delete(e.pointerId))save()}));
@@ -522,6 +537,7 @@ $('#cutv').addEventListener('pointerdown',e=>{e.preventDefault();document.active
 $('#cutv').addEventListener('pointermove',cutMove);['pointerup','pointercancel'].forEach(n=>$('#cutv').addEventListener(n,e=>cutF.delete(e.pointerId)));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cutS)cutClose()});
 $('#manv').addEventListener('pointerdown',manDown);$('#manv').addEventListener('pointermove',manMove);['pointerup','pointercancel'].forEach(n=>$('#manv').addEventListener(n,manUp));$('#manv').addEventListener('wheel',manWheel,{passive:false});addEventListener('resize',()=>man&&manDraw());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&man)manClose()});
 $('#fit').addEventListener('change',()=>save());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fit').hidden)fitClose()});
+$('#dlgc').onclick=async()=>{$('#dlgc').textContent=tr(await capPut(capFull(),$('#dlg'))?'Kopiert':'Kopieren klappt hier nicht')};
 $('#dlgx').onclick=()=>$('#dlg').close?$('#dlg').close():$('#dlg').removeAttribute('open');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.v)});
 const int=v=>/^\d+$/.test(v.trim())?+v:null;
@@ -545,6 +561,8 @@ const set=(e)=>{const t=e.target,d=t.dataset;
  if(d.tpl){return e.type==='change'?ACT.ui('tpl,'+t.value):0}
  if(d.op){if(t.value&&e.type==='change')ACT.open(t.value);return}
  if(d.ty){const u=S.ui;u.ty={...u.ty,[u.tpl]:{...(u.ty||{})[u.tpl],[d.ty]:v5(t.value)}};return e.type==='change'?done():(save(),paint())}
+ if(d.cap){capE[capNow().body]=t.value;return}
+ if(d.tags!=null){const o=capNow().tags;S.tags=t.value;const n=capNow();if(capE[n.body]!=null)capE[n.body]=capE[n.body].includes(o)?capE[n.body].replace(o,()=>n.tags):capE[n.body]+'\n\n'+n.tags;$('#cap').value=capFull();return save()}
  if(d.man){man.size=+t.value;return}
  if(d.cut)return cutSet(d.cut,+t.value);
  if(d.bg){bgPut({[d.bg]:'xy'.includes(d.bg)?1-t.value:+t.value});return fitDraw()}
