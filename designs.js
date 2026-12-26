@@ -70,10 +70,12 @@ function fit(s,cap,max,f){const z=cap/ratio(f);g.font=font(f,z);const w=g.measur
 function txt(s,x,y,cap,max,{f=ST.t,col=P.fg,al='left',top,out,nh,on}={}){ // zentriert vertikal im Feld y..y+cap; nh: Überschriftschrift, aber kein Titel
  s=String(s??'');if(!s)return 0;let big=false,sh=false;
  if(TY&&!/^rgba/.test(col)){big=!nh&&isHead(f);sh=TY.s&&(big||nh||f===BC);if(big){if(TY.c1&&(!on||con(TY.c1,on)>=1.5))col=TY.c1;if(TY.u!=null)out=TY.u}}
+ if(EC&&!/^rgba/.test(col))col=EC;
  if(nh)f=TY&&TY.f?plain(TY.f):[...f];
  const h=fit(s,cap,max,f),b=y+(top?h:(cap+h)/2);g.font=font(f,h/ratio(f));g.fillStyle=col;g.textAlign=al;g.textBaseline='alphabetic';
+ if(CUR){if(!CUR.s)CUR.s=s;const w=g.measureText(s).width;mark(al==='center'?x-w/2:al==='right'?x-w:x,b-h,w,h)}
  if(sh){g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=h*.22;g.shadowOffsetY=h*.05}
- if(out){g.lineJoin='round';g.lineWidth=Math.max(3,h*.05);g.strokeStyle=col;g.strokeText(s,x,b)}else g.fillText(s,x,b);
+ if(out){g.save();g.lineJoin='round';g.lineWidth=Math.max(3,h*.05);g.strokeStyle=col;g.strokeText(s,x,b);g.restore()}else g.fillText(s,x,b);
  if(sh)g.restore();return h}
 const box=(x,y,w,h,r,col)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=col;g.fill()};
 const poly=(p,col)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(col){g.fillStyle=col;g.fill()}};
@@ -81,13 +83,16 @@ const poly=(p,col)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo
 /* ---------- Bausteine ---------- */
 const initials=n=>{const w=String(n||'?').replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(Boolean);return up(w.length>1?w.filter(x=>!/^\d+$/.test(x)).slice(0,3).map(x=>x[0]).join(''):w[0]?.slice(0,3)||'?')};
 function crest(t,cx,cy,s){ // Wappen oder neutrales Schild in Vereinsfarben
+ const ec=EC;EC='';mark(cx-s*.42,cy-s/2,s*.84,s);crest0(t,cx,cy,s);EC=ec}
+function crest0(t,cx,cy,s){
  if(t.img){const r=Math.min(s/t.img.width,s/t.img.height),w=t.img.width*r,h=t.img.height*r;g.drawImage(t.img,cx-w/2,cy-h/2,w,h);return}
  const[a,b]=[t.c[0],t.c[1]||'#ffffff'],w=s*.84,h=s,x=cx-w/2,y=cy-h/2;
  const sh=(i,col)=>{g.beginPath();g.moveTo(x+i,y+i);g.lineTo(x+w-i,y+i);g.lineTo(x+w-i,y+h*.52);g.quadraticCurveTo(x+w-i,y+h*.84-i*.4,cx,y+h-i*1.15);g.quadraticCurveTo(x+i,y+h*.84-i*.4,x+i,y+h*.52);g.closePath();g.fillStyle=col;g.fill()};
  sh(0,con(b,P.bg)>1.4?b:best(P.bg,[a],1.4));sh(s*.045,a);
  g.save();sh(s*.045,a);g.clip();g.fillStyle=alpha(b,.22);g.fillRect(cx,y,w,h);g.restore();
  txt(t.s,cx,cy-s*.17,s*.26,w*.74,{f:['800','Barlow Condensed'],col:best(a,[b],3),al:'center'})}
-function shirt(cx,y,w,no,name,back){
+function shirt(cx,y,w,no,name,back){const ec=EC;EC='';mark(cx-w/2,y,w,w*1.12);shirt0(cx,y,w,no,name,back);EC=ec}
+function shirt0(cx,y,w,no,name,back){
  const u=w/100,x=cx-w/2,cs=[...D.club.c,'#ffffff'];let m=cs[0];if(con(m,back)<1.35)m=cs.find(c=>con(c,back)>=1.35)||'#fff';
  const s=cs.find(c=>c!==m&&con(c,m)>1.6)||'#101216',ink=best(m,[s],3);
  const X=a=>x+a*u,Y=a=>y+a*u;
@@ -106,6 +111,8 @@ function shirt(cx,y,w,no,name,back){
 function photo(p,x,y,w,h){
  if(!p)return;
  if(p.none&&(D.style==='kurve'||D.style==='licht')){if(D.duo)duel(x,y,w,h);return}
+ mov('spieler',()=>{mark(x,y,w,h);photo0(p,x,y,w,h)})}
+function photo0(p,x,y,w,h){
  const im=p.img,cx=x+w/2,round=D.style==='schal',R=Math.min(w,h)/2;
  const frame=()=>{g.beginPath();if(round)g.arc(cx,y+h/2,R,0,7);else if(D.style==='kurve'){const k=h*.12;g.moveTo(x+k,y);g.lineTo(x+w,y);g.lineTo(x+w-k,y+h);g.lineTo(x,y+h);g.closePath()}else g.roundRect(x,y,w,h,D.style==='clean'?32:0)};
  const panel=D.style==='clean'||round;
@@ -156,7 +163,8 @@ function bg(){
 }
 
 /* ---------- Aufbau ---------- */
-function pitch(x,y,w,h){
+function pitch(x,y,w,h){mov('feld',()=>{mark(x,y,w,h);pitch0(x,y,w,h)})}
+function pitch0(x,y,w,h){
  const f=D.form.split('-').map(Number),rows=[1,...f],s=D.style;
  const line=alpha(P.fg,.32);
  g.save();g.beginPath();g.roundRect(x,y,w,h,20);g.clip();
@@ -164,14 +172,15 @@ function pitch(x,y,w,h){
  g.strokeStyle=line;g.lineWidth=4;g.strokeRect(x+18,y+18,w-36,h-36);g.strokeRect(x+w*.25,y+h-18-h*.14,w*.5,h*.14);
  g.strokeRect(x+w*.38,y+h-18-h*.055,w*.24,h*.055);g.beginPath();g.moveTo(x+18,y+20+h*.06);g.lineTo(x+w-18,y+20+h*.06);g.stroke();g.beginPath();g.arc(x+w/2,y+20+h*.06,w*.14,0,Math.PI);g.stroke();g.restore();
  let i=0;const rh=(h-40)/rows.length,sz=Math.min(rh*.6,w/5*.62);
- rows.forEach((n,r)=>{const cy=y+h-20-rh*(r+.5);for(let k=0;k<n;k++){const p=D.lineup[i++];const cx=x+w*(k+.5)/n*.96+w*.02;if(!p)continue;
-  const slot=w/Math.max(n,3)-14;shirt(cx,cy-rh*.44,sz,p.no,'',P.bg2);const ny=cy-rh*.44+sz*1.12+rh*.05,cap=Math.min(24,rh*.12);txt(p.last,cx,ny,cap,slot,{al:'center'})}})}
-function list(x,y,w,h){const n=D.lineup.length||11,two=h/n<44,per=two?Math.ceil(n/2):n,rh=h/per,cw=two?w/2-20:w,cap=Math.min(40,rh*.46);
+ rows.forEach((n,r)=>{const cy=y+h-20-rh*(r+.5);for(let k=0;k<n;k++){const p=D.lineup[i++],nr=i;const cx=x+w*(k+.5)/n*.96+w*.02;if(!p)continue;
+  const slot=w/Math.max(n,3)-14;mov('mann'+nr,()=>{shirt(cx,cy-rh*.44,sz,p.no,'',P.bg2);const ny=cy-rh*.44+sz*1.12+rh*.05,cap=Math.min(24,rh*.12);txt(p.last,cx,ny,cap,slot,{al:'center'})})}})}
+function list(x,y,w,h){mov('namen',()=>list0(x,y,w,h),{t:1})}
+function list0(x,y,w,h){const n=D.lineup.length||11,two=h/n<44,per=two?Math.ceil(n/2):n,rh=h/per,cw=two?w/2-20:w,cap=Math.min(40,rh*.46);
  D.lineup.forEach((p,i)=>{if(!p)return;const cx=x+(two&&i>=per?w/2+20:0),cy=y+(i%per)*rh;
   if(D.style==='kurve'&&i%2===0)box(cx,cy+2,cw,rh-4,0,alpha(P.bg,.55));
   txt(p.no,cx+44,cy+(rh-cap)/2,cap,70,{nh:1,f:ST.h,col:D.style==='kurve'?P.fg:P.ac,al:'center'});txt(p.name,cx+104,cy+(rh-cap*.9)/2,cap*.9,cw-120);
   if(D.style!=='kurve'){g.fillStyle=alpha(P.fg,.2);g.fillRect(cx,cy+rh-2,cw,2)}})}
-function draw(ctx,d){const t=d.ty;TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:null;try{drawAll(ctx,d)}finally{TY=null}drawSpons(d)}
+function draw(ctx,d){const t=d.ty;MV=d.mv||null;REC=d.rec||null;RB=REC&&ctx.getTransform().inverse();CUR=null;EC='';TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:null;try{drawAll(ctx,d);if(d.ex&&d.ex.length){g.save();drawExtra();g.restore()}}finally{TY=MV=REC=CUR=null;EC=''}drawSpons(d)}
 function drawAll(ctx,d){
  g=ctx;D=d;ST=stOf(d.tsty||d.style);P=TY&&TY.c2?{...d.way,fg:TY.c2}:d.way;H=FORMATS[d.fmt].h-sponH(d);if(d.tsty){g.save();drawTable();g.restore();return}const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
  if(D.subs){g.save();drawSub();g.restore();return}
@@ -179,11 +188,12 @@ function drawAll(ctx,d){
  g.save();bg();
  const top=(story?130:44)+(s==='schal'?46:s==='licht'&&!story?20:0),bot=H-(story?150:44)-(s==='schal'?46:0),hs=sq?92:110;
  // Kopfzeile
- if(mid){crest(D.club,W/2,top+hs/2,hs*1.1);txt(D.club.n,M,top+hs/2-12,24,W/2-M-100);txt(D.comp,W-M,top+hs/2-12,24,W/2-M-100,{al:'right'})}
- else{crest(D.club,M+hs/2,top+hs/2,hs);txt(D.club.n,M+hs+22,top+hs/2-14,28,480);txt(D.comp,W-M,top+hs/2-12,24,280,{al:'right',col:s==='clean'?P.ac:P.fg})}
+ const kopf=(a,b,c)=>{mov('verein',a);mov('vereinsname',b,{t:1});mov('wettbewerb',c,{t:1})};
+ if(mid)kopf(()=>crest(D.club,W/2,top+hs/2,hs*1.1),()=>txt(D.club.n,M,top+hs/2-12,24,W/2-M-100),()=>txt(D.comp,W-M,top+hs/2-12,24,W/2-M-100,{al:'right'}));
+ else kopf(()=>crest(D.club,M+hs/2,top+hs/2,hs),()=>txt(D.club.n,M+hs+22,top+hs/2-14,28,480),()=>txt(D.comp,W-M,top+hs/2-12,24,280,{al:'right',col:s==='clean'?P.ac:P.fg}));
  let y=top+hs+(sq?30:46),end=bot,drawBar;
  // Fuß
- if(D.bar){const h=sq?104:124;drawBar=()=>bar(bot-h,h,D.bar);end-=h+(sq?26:40)}
+ if(D.bar){const h=sq?104:124;drawBar=()=>mov('leiste',()=>bar(bot-h,h,D.bar));end-=h+(sq?26:40)}
  const X=mid?W/2:M,al=mid?'center':'left',HD=headUp(D.head,true);
  const side=sq&&D.shape==='player';
  const cw=side?W*.5-M:W-2*M,cx=side?(mid?M+cw/2:M):X;
@@ -193,13 +203,13 @@ function drawAll(ctx,d){
  const hcap=Math.min(...L.map(t=>fit(t,hmax/(L.length>1?1.6:1),cw,ST.h))),lg=hcap*.24;
  const hcol=s==='licht'&&D.bg?P.fg:s==='clean'&&D.shape==='player'||s==='licht'?P.ac:P.fg;
  const hh=L.length*hcap+(L.length-1)*lg+(/[ÄÖÜ]/.test(L[0])?hcap*.2:0);
- const headAt=yy=>L.forEach((t,i)=>txt(t,cx,yy+(hh-(L.length*hcap+(L.length-1)*lg))+i*(hcap+lg),hcap,cw+4,{f:ST.h,col:hcol,al}));
+ const headAt=yy=>mov('titel',()=>L.forEach((t,i)=>txt(t,cx,yy+(hh-(L.length*hcap+(L.length-1)*lg))+i*(hcap+lg),hcap,cw+4,{f:ST.h,col:hcol,al})),{t:1});
 
  if(D.shape==='player'){
   const nc=sq?58:story?86:70,sc=sq?28:34,nb=(D.name?nc+34:0)+(D.sub?sc+(sq?20:34):0);
   if(side){
    const tot=hh+46+nb;let ty=y+Math.max(0,(end-y-tot)/2);headAt(ty);ty+=hh+46;
-   if(D.name){txt(D.name,cx,ty,nc,cw,{nh:1,f:ST.h,al});ty+=nc+34}if(D.sub)txt(D.sub,cx,ty,sc,cw,{al});
+   if(D.name){mov('name',()=>txt(D.name,cx,ty,nc,cw,{nh:1,f:ST.h,al}),{t:1});ty+=nc+34}if(D.sub)mov('info',()=>txt(D.sub,cx,ty,sc,cw,{al}),{t:1});
    const px=M+cw+30,pw=W-M-px;D.photo?photo(D.photo,px,y,pw,end-y):duel(px,y,pw,end-y)
   }else{
    headAt(y);let py=y+hh+(s==='schal'?54:40);const flat=D.photo&&(!D.photo.img||D.photo.cut);
@@ -207,8 +217,8 @@ function drawAll(ctx,d){
    const ph=end-nb-(s==='schal'?44:26)-py;
    D.photo?photo(D.photo,M,py,W-2*M,ph):duel(M,py,W-2*M,ph);
    let ty=end-nb+(D.sub?4:0);floor(ty-22);
-   if(D.name){txt(D.name,X,ty,nc,W-2*M,{nh:1,f:ST.h,al});ty+=nc+34}if(D.sub)txt(D.sub,X,ty,sc,W-2*M,{al})}
-  if(D.card){const z=sq?96:150,kx=W-M-z*.9,ky=sq?y+(end-y)*.16:y+hh+70;g.save();g.translate(kx,ky);g.rotate(.14);g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=24;box(0,0,z*.72,z,10,D.card);g.restore()}
+   if(D.name){mov('name',()=>txt(D.name,X,ty,nc,W-2*M,{nh:1,f:ST.h,al}),{t:1});ty+=nc+34}if(D.sub)mov('info',()=>txt(D.sub,X,ty,sc,W-2*M,{al}),{t:1})}
+  if(D.card){const z=sq?96:150,kx=W-M-z*.9,ky=sq?y+(end-y)*.16:y+hh+70;mov('karte',()=>{g.save();g.translate(kx,ky);g.rotate(.14);mark(0,0,z*.72,z);g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=24;box(0,0,z*.72,z,10,D.card);g.restore()})}
  }
  if(D.shape==='score'){
   headAt(y);y+=hh+(sq?36:56);
@@ -218,14 +228,14 @@ function drawAll(ctx,d){
   const bw=W-2*M;
   const c2=s==='kurve'?P.on:P.fg;
   floor(by+scap+28);if(s==='kurve')poly([[M-30,by-28],[W-M+30,by-28],[W-M,by+scap+28],[M-60,by+scap+28]],P.ac);
-  crest(D.home,M+ch/2,by+scap/2,ch);crest(D.away,W-M-ch/2,by+scap/2,ch);
-  txt(D.score,W/2,by,scap,bw-2*ch-50,{f:ST.h,al:'center',col:s==='clean'?P.ac:c2,on:s==='kurve'?P.ac:''});
-  let ty=by+scap+44;txt(D.home.n,M,ty,30,bw/2-30);txt(D.away.n,W-M,ty,30,bw/2-30,{al:'right'});ty+=30+44;
-  for(let i=0;i<n;i++)txt(sl[i]+(i===n-1&&sl.length>n?' …':''),W/2,ty+i*lh,lc,bw,{al:'center'});
+  mov('heim',()=>crest(D.home,M+ch/2,by+scap/2,ch));mov('gast',()=>crest(D.away,W-M-ch/2,by+scap/2,ch));
+  mov('stand',()=>txt(D.score,W/2,by,scap,bw-2*ch-50,{f:ST.h,al:'center',col:s==='clean'?P.ac:c2,on:s==='kurve'?P.ac:''}),{t:1});
+  let ty=by+scap+44;mov('name1',()=>txt(D.home.n,M,ty,30,bw/2-30),{t:1});mov('name2',()=>txt(D.away.n,W-M,ty,30,bw/2-30,{al:'right'}),{t:1});ty+=30+44;
+  mov('tore',()=>{for(let i=0;i<n;i++)txt(sl[i]+(i===n-1&&sl.length>n?' …':''),W/2,ty+i*lh,lc,bw,{al:'center'})},{t:1});
  }
  if(D.shape==='lineup'){
-  floor(end-40);headAt(y);y+=hh+(sq?24:36);const bc=24;if(D.bench){const b=(LANG==='de'?'Bank: ':'Subs: ')+D.bench;txt(b,X,end-bc,bc,W-2*M,{al});end-=bc+26}
+  floor(end-40);headAt(y);y+=hh+(sq?24:36);const bc=24;if(D.bench){const b=(LANG==='de'?'Bank: ':'Subs: ')+D.bench;mov('bank',()=>txt(b,X,end-bc,bc,W-2*M,{al}),{t:1});end-=bc+26}
   D.view==='raster'?raster(M,y,W-2*M,end-y,P.bg,P.fg,P.ac,P.bg2):D.view==='liste'?list(M,y,W-2*M,end-y):pitch(M,y,W-2*M,end-y)}
  drawBar?.();g.restore()}
 const floor=y=>{if(D.style==='kurve')poly([[0,y],[W,y-70],[W,H],[0,H]],P.bg)};
-function duel(x,y,w,h){const s=Math.min(h*.72,w*.4),cy=y+h/2;if(D.style==='kurve'){g.beginPath();g.arc(x+w/2,cy,(w-2*s)*.42,0,7);g.fillStyle=P.bg;g.fill()}crest(D.home,x+s*.5+w*.02,cy,s);crest(D.away,x+w-s*.5-w*.02,cy,s);txt('VS',x+w/2,cy-s*.12,s*.24,w-2*s-20,{nh:1,f:ST.h,al:'center'})}
+function duel(x,y,w,h){const s=Math.min(h*.72,w*.4),cy=y+h/2;if(D.style==='kurve'){g.beginPath();g.arc(x+w/2,cy,(w-2*s)*.42,0,7);g.fillStyle=P.bg;g.fill()}mov('heim',()=>crest(D.home,x+s*.5+w*.02,cy,s));mov('gast',()=>crest(D.away,x+w-s*.5-w*.02,cy,s));mov('vs',()=>txt('VS',x+w/2,cy-s*.12,s*.24,w-2*s-20,{nh:1,f:ST.h,al:'center'}),{t:1})}

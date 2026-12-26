@@ -14,3 +14,4 @@ Web-App, mit der Fußballvereine Spieltag-Grafiken erstellen: Verein anlegen, Ka
 - `cutman.js`: Spieler freistellen (Anzeige, Pinsel). `cutout/worker.js` rechnet im Hintergrund mit U²-Net (klein) auf dem Gerät; Lizenzen in `cutout/LIZENZEN.md`. Spieler: `raw` = Foto mit Hintergrund, `at` = Lage darin.
 - `caption.js`: fertige Texte und Hashtags zum Posten, je Vorlage drei Fassungen in Deutsch und Englisch.
 - Schrift je Bild: `FONTS`, `TY` und `txt()` in `designs.js`. Jedes Spiel in `S.league.games` merkt sich unter `g` die Einstellungen seiner Bilder.
+- `frei.js`: bewegliche Teile für „Frei gestalten“ (Bildschirm und Zufallsknopf `zuPick` stehen in `app.js`). Jedes Teil einer Grafik wird über `mov(id, zeichnen)` gezeichnet; `S.ui.fx[Vorlage]` merkt sich Lage, Größe, Drehung, Farbe je Stil und Format sowie eigene Texte und Bilder (`S.pics`). Neue Teile in den Vorlagen ebenso mit `mov()` einrahmen und in `FXN` benennen.

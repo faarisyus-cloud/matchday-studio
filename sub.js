@@ -12,11 +12,11 @@ function drawSub(){
  const old=P;P={...P,bg:base,fg:tc,ac:s==='panel'?best(base,D.club.c,4):P.ac};
  // Kopf: Titel, Wappen und Minute
  const hc=(sq?88:120)*(story?1.2:1),cs=hc*1.15;
- crest(D.club,W-M-cs/2,top+hc/2,cs);
+ mov('verein',()=>crest(D.club,W-M-cs/2,top+hc/2,cs));
  const min=D.min?D.min+(LANG==='de'?'.':'’'):'',mw=min?hc*1.7:0;
  const f=neu&&s!=='diagonal'&&s!=='poster'?PF:ST.h,title=headUp(D.subHead,!neu||s==='diagonal'||s==='poster');
- txt(title,M,top,hc,W-2*M-cs-mw-50,{f,col:tc});
- if(min)txt(min,W-M-cs-26,top+hc*.2,hc*.6,mw,{f:BC,col:tc,al:'right'});
+ mov('titel',()=>txt(title,M,top,hc,W-2*M-cs-mw-50,{f,col:tc}),{t:1});
+ if(min)mov('minute',()=>txt(min,W-M-cs-26,top+hc*.2,hc*.6,mw,{f:BC,col:tc,al:'right'}),{t:1});
  // Fuß
  const bh=(sq?92:116)*(story?1.1:1);let y0=top+hc+(sq?28:44)*k,y1=bot;
  if(D.bar){y1=bot-bh-(sq?20:34)*k}
@@ -33,9 +33,9 @@ function drawSub(){
   const rect=p.img&&!p.cut,px=x+w*.47,pw=w*.53,ih=Math.min(h*(rect?1:.97),h);
   if(D.showP){
    if(!rect){const c=px+pw*.5,m=y+h*.5,q=g.createRadialGradient(c,m,h*.1,c,m,h*.85);q.addColorStop(0,alpha(col,.85));q.addColorStop(1,alpha(col,0));g.fillStyle=q;g.fillRect(x,y-80,w,h+160)}
-   if(rect){const r=Math.max((pw+40)/p.img.width,(h+Math.abs(slant))/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r;g.save();g.beginPath();g.rect(px-40,y-80,pw+40,h+160);g.clip();g.drawImage(p.img,px-40+(pw+40-iw)/2,y-Math.abs(slant)/2+(h+Math.abs(slant)-ih2)*(p.oy??.2),iw,ih2);g.restore();grad(px-41,0,px+pw*.45,0,px-42,y-80,pw*.45+42,h+160,fl)}
-   else if(p.img){const r=Math.min(pw*1.05/p.img.width,ih/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r;g.drawImage(p.img,px+(pw-iw)/2,(p.zoom||1)>1?y+(h-ih2)*(p.oy??.2):y+h-ih2,iw,ih2)}
-   else{const sw=Math.min(pw*.8,h*.84);shirt(px+pw*.5,y+(h-sw*1.12)/2,sw,p.no,p.last,fl)}
+   if(rect){const r=Math.max((pw+40)/p.img.width,(h+Math.abs(slant))/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r;mov('spieler'+i,()=>{g.save();g.beginPath();g.rect(px-40,y-80,pw+40,h+160);g.clip();mark(px-40,y,pw+40,h);g.drawImage(p.img,px-40+(pw+40-iw)/2,y-Math.abs(slant)/2+(h+Math.abs(slant)-ih2)*(p.oy??.2),iw,ih2);g.restore()});grad(px-41,0,px+pw*.45,0,px-42,y-80,pw*.45+42,h+160,fl)}
+   else if(p.img){const r=Math.min(pw*1.05/p.img.width,ih/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r;const iy=(p.zoom||1)>1?y+(h-ih2)*(p.oy??.2):y+h-ih2;mov('spieler'+i,()=>{mark(px+(pw-iw)/2,iy,iw,ih2);g.drawImage(p.img,px+(pw-iw)/2,iy,iw,ih2)})}
+   else{const sw=Math.min(pw*.8,h*.84);mov('spieler'+i,()=>shirt(px+pw*.5,y+(h-sw*1.12)/2,sw,p.no,p.last,fl))}
    if(i){g.globalCompositeOperation='saturation';g.fillStyle='rgba(128,128,128,.5)';g.fillRect(x,y-80,w,h+160);g.globalCompositeOperation='source-over';g.fillStyle=alpha('#0d1117',.2);g.fillRect(x,y-80,w,h+160)}
   }
   grad(x,0,x+w*.62,0,x,y-80,w*.62,h+160,fl,[[0,D.bg||rect?.9:0],[.6,D.bg||rect?.7:0],[1,0]]);
@@ -44,12 +44,13 @@ function drawSub(){
   const ink=best(fl,[tc,'#ffffff','#101216'],4.5),tx=wide_?M:x+(sq?30:40),tw=(D.showP?w*.5:w*.9)-(tx-x)*.6;
   const bs=Math.min(h*.24,120),nc=Math.min(h*.19,96),lc=Math.min(h*.085,40),fc=nc*.52;
   const nf=neu?BC:ST.h,nm=neu?up(p.last):p.last,tot=bs+h*.09+(p.first?fc+fc*.55:0)+nc+(p.no?lc+h*.06:0);let ty=y+(h-tot)/2+(slant<0&&!i?slant*.3:wide_&&slant>0&&i?slant*.3:0);
+  const t0=ty;mov('text'+i,()=>{let ty=t0;mark(tx,ty,bs,bs);
   g.beginPath();g.arc(tx+bs/2,ty+bs/2,bs/2,0,7);g.fillStyle=col;g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();arrow(tx+bs/2,ty+bs/2,bs*.62,up_,'#ffffff');
   txt(tr(i?'Geht raus':'Kommt rein'),tx+bs+20,ty+bs*.32,bs*.36,tw-bs-20,{f:BC,col:ink});ty+=bs+h*.09;
   if(p.first){txt(p.first,tx,ty,fc,tw,{f:BM,col:ink});ty+=fc*1.55}
   txt(nm,tx,ty,nc,tw,{f:nf,nh:!neu,col:ink});ty+=nc+h*.06;
-  if(p.no)txt(tr('Nummer '+p.no),tx,ty,lc,tw,{f:BM,col:ink});
+  if(p.no)txt(tr('Nummer '+p.no),tx,ty,lc,tw,{f:BM,col:ink})},{t:1});
  });
  if(slant&&wide_){g.beginPath();g.moveTo(0,y0+h+slant/2);g.lineTo(W,y0+h-slant/2);g.lineWidth=8;g.strokeStyle='#fff';g.stroke()}
- if(D.bar){if(neu)wide(M,W-2*M,bh,tc,P.ac,base).draw(bot-bh);else bar(bot-bh,bh,D.bar)}
+ if(D.bar){mov('leiste',()=>neu?wide(M,W-2*M,bh,tc,P.ac,base).draw(bot-bh):bar(bot-bh,bh,D.bar))}
  P=old}
