@@ -755,8 +755,11 @@ async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)retu
 
 // Einleitung: Bilder mit dem Beispielverein zeichnen, ohne die eigenen Daten anzufassen
 let demoS=null;
-function introPic(cv,o,w){const keep=S;demoS=demoS&&demoS.l===LANG?demoS:{l:LANG,s:{...sample(),bgs:[]}};S=demoS.s;try{render(cv,{...S.ui,mode:{},bg:{},ty:{},fx:{},heads:{},...o},w)}finally{S=keep}}
-const intro=()=>{const go=()=>introOpen(introPic,()=>{scrollTo(0,0);ui()},()=>{ACT.lang();go()});(document.fonts&&document.fonts.load?Promise.all(['400 40px Anton','700 40px "Barlow Condensed"','600 40px Barlow','800 40px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve()).then(go,go)};
+// Erfundene, mit KI erzeugte Spieler für die Einleitung (schon freigestellt)
+const IN_FOTOS={p10:'intro/jubel.png?v=21',p7:'intro/stuermer.png?v=21',p0:'intro/torwart.png?v=21',p14:'intro/spielerin.png?v=21'};
+function introSample(){const s={...sample(),bgs:[]};s.players.push({id:'p14',no:'12',name:'Lea Sommer',photo:'',cut:false,zoom:1,oy:.2});s.players.forEach(p=>{if(IN_FOTOS[p.id]){p.photo=IN_FOTOS[p.id];p.cut=true}});return s}
+function introPic(cv,o,w){const keep=S;demoS=demoS&&demoS.l===LANG?demoS:{l:LANG,s:introSample()};S=demoS.s;try{render(cv,{...S.ui,mode:{},bg:{},ty:{},fx:{},heads:{},...o},w)}finally{S=keep}}
+const intro=()=>{const go=()=>introOpen(introPic,()=>{scrollTo(0,0);ui()},()=>{ACT.lang();go()});(document.fonts&&document.fonts.load?Promise.all(['400 40px Anton','700 40px "Barlow Condensed"','600 40px Barlow','800 40px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve()).then(()=>Promise.all(Object.values(IN_FOTOS).map(ready))).then(go,go)};
 
 /* ---------- Start ---------- */
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
