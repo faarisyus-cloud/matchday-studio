@@ -1,6 +1,7 @@
 // Zeichnet alle Vorlagen auf ein Canvas. Breite immer 1080.
 const FORMATS={story:{n:'Story',s:'9:16',h:1920},post:{n:'Beitrag',s:'4:5',h:1350},quad:{n:'Quadrat',s:'1:1',h:1080}};
 const STYLES={
+ poster:{n:'Poster',neu:1,h:['400','Anton'],t:['600','Barlow Condensed']},
  verlauf:{n:'Verlauf',neu:1,h:['italic 400','DM Serif Display'],t:['600','Barlow Condensed']},
  voll:{n:'Vollbild',neu:1,h:['italic 400','DM Serif Display'],t:['600','Barlow Condensed']},
  schatten:{n:'Schatten',neu:1,h:['italic 400','DM Serif Display'],t:['600','Barlow Condensed']},
@@ -56,8 +57,8 @@ const capR={};let g,W=1080,H,P,ST,D,C;
 const FONTS={wucht:['Wuchtig','400','Anton'],schmal:['Schmal','800','Barlow Condensed'],modern:['Modern','900','Inter'],kraft:['Kräftig','400','Alfa Slab One'],sport:['Sportlich','400','Russo One'],college:['College','400','Graduate'],elegant:['Elegant','italic 400','DM Serif Display'],hand:['Handschrift','400','Caveat Brush']};
 let TY=null;
 const isHead=f=>f===ST.h||f===PF||f===BI,plain=f=>[f[0].replace('italic ',''),f[1]];
-const headFont=(st,tpl)=>STYLES[st].neu?st==='diagonal'?BI:PF:STYLES[st].h;
-function tyNow(ty,st,tpl){ty=ty||{};const neu=STYLES[st].neu,d=st==='diagonal',b=FONTS[ty.f]?FONTS[ty.f][1]:headFont(st)[0];return{k:ty.k==null?/italic/.test(b):ty.k,u:ty.u==null?d&&tpl!=='wechsel':ty.u,g:ty.g==null?!neu||d:ty.g,s:!!ty.s}}
+const headFont=(st,tpl)=>STYLES[st].neu&&st!=='poster'?st==='diagonal'?BI:PF:STYLES[st].h;
+function tyNow(ty,st,tpl){ty=ty||{};const neu=STYLES[st].neu,d=st==='diagonal',b=FONTS[ty.f]?FONTS[ty.f][1]:headFont(st)[0];return{k:ty.k==null?/italic/.test(b):ty.k,u:ty.u==null?d&&tpl!=='wechsel':ty.u,g:ty.g==null?!neu||d||st==='poster':ty.g,s:!!ty.s}}
 const fm=f=>{if(!TY)return f;if(isHead(f)){const b=TY.f||f;return TY.k==null?b:[(TY.k?'italic ':'')+plain(b)[0],b[1]]}return TY.f&&f===BC?plain(TY.f):f};
 const headUp=(s,def)=>(TY&&TY.g!=null?TY.g:def)?up(s):String(s??'');
 const font=(f,s)=>{f=fm(f);return`${f[0]} ${s}px "${f[1]}",sans-serif`};
@@ -172,7 +173,7 @@ function draw(ctx,d){const t=d.ty;TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:
 function drawAll(ctx,d){
  g=ctx;D=d;ST=STYLES[d.style];P=TY&&TY.c2?{...d.way,fg:TY.c2}:d.way;H=FORMATS[d.fmt].h;const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
  if(D.subs){g.save();drawSub();g.restore();return}
- if(ST.neu){g.save();drawNew();g.restore();return}
+ if(ST.neu){g.save();s==='poster'&&(D.shape!=='lineup'||D.view==='liste')?drawPoster():drawNew();g.restore();return}
  g.save();bg();
  const top=(story?130:44)+(s==='schal'?46:s==='licht'&&!story?20:0),bot=H-(story?150:44)-(s==='schal'?46:0),hs=sq?92:110;
  // Kopfzeile

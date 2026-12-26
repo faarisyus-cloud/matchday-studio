@@ -22,8 +22,8 @@ function drawNew(){
  const top=story?150:60,bot=H-(story?170:56),k=story?1.18:sq?.86:1;
  let base=P.bg,tc=P.fg,ac=P.ac,M=68;
  const PH=light?(con(P.glow,base)>1.3?mix(P.glow,'#ffffff',.5):mix(base,'#ffffff',.55)):(c=>con(c,base)>=1.5?c:mix(base,'#ffffff',.38))(mix(P.glow,'#ffffff',.3));
- g.fillStyle=base;g.fillRect(0,0,W,H);
- const full=line&&D.view!=='liste'; // Raster und Spielfeld brauchen die ganze Breite
+ if(s==='poster'){const c=posterCols();base=c.base;tc=c.tc;ac=c.word;posterBg(c)}else{g.fillStyle=base;g.fillRect(0,0,W,H)}
+ const HF=s==='diagonal'?BI:s==='poster'?ST.h:PF,full=line&&D.view!=='liste'; // Raster und Spielfeld brauchen die ganze Breite
  let al='left',X=M,cw=W*.47,bw=W-2*M,fr=null;
  // Flächen je Stil
  if(s==='panel'){
@@ -40,13 +40,13 @@ function drawNew(){
  const pTop=py=>py;let ty=top,by=bot;
  if(s==='panel'){ty=(story?170:66)+(sq?44:60);by=H-(story?170:66)-(sq?40:56)}
  // Texte
- const lab=D.lab,big=headUp(D.big,s==='diagonal'),lc=(s==='diagonal'?40:s==='verlauf'?34:44)*k,bc=(line?(sq?104:130):D.shape==='score'?(sq?170:230):sq?130:story?210:170)*k;
+ const lab=D.lab,big=headUp(D.big,s==='diagonal'||s==='poster'),lc=(s==='diagonal'?40:s==='verlauf'?34:44)*k,bc=(line?(sq?104:130):D.shape==='score'?(sq?170:230):sq?130:story?210:170)*k;
  const col=s==='diagonal'?W*.43:s!=='panel'&&!line?W*.385:cw;
  const A=[];
  if(s!=='panel')A.push({cap:(sq?76:92)*(story?1.15:1),gap:(sq?30:44)*k,draw:y=>crests(X,y,(sq?76:92)*(story?1.15:1),al,base)});
  A.push({s:s==='verlauf'?lab:up(lab),cap:lc,gap:(s==='schatten'?22:26)*k,f:s==='verlauf'?BM:BC,col:tc});
  if(s==='schatten')A.push({cap:9,gap:34*k,draw:y=>{g.fillStyle=ac;g.fillRect(X,y,130,9)}});
- A.push({s:big,cap:Math.min(bc,fit(big,bc,col,s==='diagonal'?BI:PF)),gap:34*k,f:s==='diagonal'?BI:PF,col:s==='diagonal'?best(base,[ac,mix(ac,'#ffffff',.4),mix(ac,'#ffffff',.6),tc],5.5):s==='schatten'&&!light?mix(ac,'#ffffff',.72):tc,out:s==='diagonal'});
+ A.push({s:big,cap:Math.min(bc,fit(big,bc,col,HF)),gap:34*k,f:HF,col:s==='diagonal'?best(base,[ac,mix(ac,'#ffffff',.4),mix(ac,'#ffffff',.6),tc],5.5):s==='schatten'&&!light?mix(ac,'#ffffff',.72):tc,out:s==='diagonal'});
  if(D.card)A.push({cap:(sq?92:130)*k,gap:20*k,draw(y){const z=(sq?92:130)*k,kx=al==='center'?X-z*.36:X+10;g.save();g.translate(kx,y);g.rotate(.1);box(-4,-4,z*.72+8,z+8,13,alpha(tc,.55));box(0,0,z*.72,z,10,D.card);g.restore()}});
  if(D.s2)A.push({s:D.s2,cap:30*k,gap:30*k,f:BC,col:tc});
  const duo=!line&&(s==='panel'||s==='diagonal')&&(D.names||[]).length===2; // Partien: Wappen groß in die Spalte
@@ -82,7 +82,7 @@ function drawNew(){
   grad(0,0,W,0,0,0,W,H,base,line?[[0,.86],[.4,.7],[.72,.12],[1,0]]:[[0,.74],[.4,.5],[.75,.08],[1,0]]);
   if(!line)grad(0,H,0,bt-190*k,0,bt-190*k,W,H-bt+190*k,base,[[0,.95],[Math.min(.86,bh/(H-bt+190*k)+.1),.78],[1,0]]);
   if(!D.bg&&!D.photo)away2(W*.4,top+130,W*.56,bt-top-160,PH)}
- if(full&&s!=='panel')bgIn(0,0,W,H,s==='voll'?.55:.72);
+ if(full&&s!=='panel'&&s!=='poster')bgIn(0,0,W,H,s==='voll'?.55:.72);
  if(full&&s==='schatten')ghost(base);
  if(!full&&s==='diagonal'){
   const a=W*.65,b=W*.455;g.save();poly([[b,H],[W,H],[W,0],[a,0]]);g.clip();g.fillStyle=PH;g.fillRect(0,0,W,H);bgIn(b,0,W-b,H);grad(b,0,W*.86,0,0,0,W,H,mix(P.glow,'#000000',.45),[[0,.75],[1,0]]);

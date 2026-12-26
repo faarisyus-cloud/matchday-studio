@@ -6,7 +6,7 @@ function drawSub(){
  let base=P.bg,tc=P.fg,M=64,top=(story?140:sq?44:54)+(s==='schal'?46:s==='licht'&&!story?26:0),bot=H-(story?150:44)-(s==='schal'?46:0);
  const wide_=['verlauf','voll','schatten','diagonal'].includes(s),slant=s==='diagonal'?(story?120:56):s==='voll'?(story?-110:-56):s==='kurve'?70:0,rad=s==='clean'?32:s==='schal'?44:s==='licht'?20:0;
  // Grund
- if(!neu)bg();else{g.fillStyle=base;g.fillRect(0,0,W,H);
+ if(!neu)bg();else{if(s==='poster'){const c=posterCols();base=c.base;tc=c.tc;P={...P,ac:c.word};posterBg(c)}else{g.fillStyle=base;g.fillRect(0,0,W,H)}
   if(s==='panel'){const o=story?90:34,hue=P.glow;g.fillStyle=mix(hue,'#ffffff',.2);g.fillRect(0,0,W,H);g.strokeStyle=alpha('#ffffff',.22);g.lineWidth=2;for(let j=-H;j<W;j+=62){g.beginPath();g.moveTo(j,H);g.lineTo(j+H*.4,0);g.stroke()}
    base=mix(hue,'#ffffff',.91);tc=light1(hue,base);bgIn(0,0,W,H);g.fillStyle=base;g.fillRect(40,o,W-80,H-2*o);M=80;top=o+(sq?36:56);bot=H-o-(sq?30:46)}}
  const old=P;P={...P,bg:base,fg:tc,ac:s==='panel'?best(base,D.club.c,4):P.ac};
@@ -14,7 +14,7 @@ function drawSub(){
  const hc=(sq?88:120)*(story?1.2:1),cs=hc*1.15;
  crest(D.club,W-M-cs/2,top+hc/2,cs);
  const min=D.min?D.min+(LANG==='de'?'.':'’'):'',mw=min?hc*1.7:0;
- const f=neu&&s!=='diagonal'?PF:ST.h,title=headUp(D.subHead,!neu||s==='diagonal');
+ const f=neu&&s!=='diagonal'&&s!=='poster'?PF:ST.h,title=headUp(D.subHead,!neu||s==='diagonal'||s==='poster');
  txt(title,M,top,hc,W-2*M-cs-mw-50,{f,col:tc});
  if(min)txt(min,W-M-cs-26,top+hc*.2,hc*.6,mw,{f:BC,col:tc,al:'right'});
  // Fuß

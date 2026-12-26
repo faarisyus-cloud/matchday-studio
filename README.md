@@ -9,4 +9,5 @@ Web-App, mit der Fußballvereine Spieltag-Grafiken erstellen: Verein anlegen, Ka
 - Vereinsnamen dienen nur als Beispiel, echte Wappen sind nicht enthalten.
 - Bei jeder Änderung an den Skripten die Zahl hinter `?v=` in `index.html` erhöhen, sonst zeigen Browser kurz alte Dateien.
 - Aussehen der App: drei Designs (Dunkel, Vereinsfarbe, Hell) über `data-look` am `<html>`. Farben stehen in `index.html`, die Vereinsfarbe rechnet `dress()` in `app.js` lesbar.
+- `poster.js`: Stil Poster (Name hochkant, Spieler freigestellt davor, zweites Foto `player.photo2`).
 - Schrift je Bild: `FONTS`, `TY` und `txt()` in `designs.js`. Jedes Spiel in `S.league.games` merkt sich unter `g` die Einstellungen seiner Bilder.
