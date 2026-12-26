@@ -22,7 +22,7 @@ h1{font:800 32px/1.02 "Barlow Condensed",sans-serif;margin:0;overflow-wrap:anywh
 #lang{margin-inline-start:auto;flex:none;min-width:46px;min-height:44px;border-radius:22px;border:1.5px solid currentColor;background:none;color:inherit;font:700 16px Barlow,sans-serif;cursor:pointer}
 nav{display:flex;gap:4px;margin-top:14px}
 nav[hidden]{display:block;height:2px;overflow:hidden}
-nav button{flex:1;max-width:170px;background:none;color:inherit;border:0;border-radius:10px 10px 0 0;font:700 17px Barlow,sans-serif;min-height:46px;padding:0 6px;cursor:pointer}
+nav button{flex:1 1 auto;max-width:170px;background:none;color:inherit;border:0;border-radius:10px 10px 0 0;font:700 17px Barlow,sans-serif;min-height:46px;padding:0 6px;cursor:pointer}
 nav [aria-selected=true]{background:var(--bg);color:var(--ink)}
 main{padding:18px 16px 90px;max-width:1212px;margin:auto}
 h2{font:800 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}h3{font:700 17px/1.2 Barlow,sans-serif;margin:22px 0 8px}
@@ -50,6 +50,8 @@ input[type=color]{padding:4px;width:64px}input[type=range]{padding:0;border:0;ac
 .pl{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);width:100%}
 .pl .pic{width:56px;height:56px;border-radius:10px;object-fit:cover;object-position:top;background:var(--soft);display:grid;place-items:center;font:400 22px Anton,sans-serif}
 .pl>button:not(.ic){text-align:start;background:none;border:0;color:inherit;font:600 17px Barlow,sans-serif;min-height:44px;cursor:pointer;padding:0}
+.pl.tm{grid-template-columns:56px minmax(0,1fr) auto}.pl .up{min-height:44px;padding:0 14px;font-size:16px}.pl button[aria-current]{color:inherit;font-weight:800}
+.tile{flex:none;width:92px;border:0;border-radius:12px;background:var(--soft);color:inherit;font:600 14px/1.2 Barlow,sans-serif;padding:10px 6px;display:grid;justify-items:center;align-content:start;gap:7px;cursor:pointer;outline:2.5px solid transparent;outline-offset:-2.5px}.tile span{max-width:100%;overflow-wrap:break-word}.tile[aria-pressed=true]{outline-color:var(--ink)}
 .edit{background:var(--soft);border-radius:14px;padding:16px;margin:12px 0;display:grid;gap:12px}
 .sug{display:flex;flex-wrap:wrap;gap:8px}.sug .chip{display:flex;align-items:center;gap:8px}
 .dots{display:inline-flex}.dots i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);margin-inline-start:-5px}.dots i:first-child{margin:0}
@@ -73,5 +75,5 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding
 <div id="fit" class="sheet" role="dialog" aria-modal="true" aria-label="Bild verschieben" hidden><div id="fitw" class="sheetw"><canvas id="fitv" role="img" aria-label="Vorschau zum Verschieben"></canvas></div><p class="mute" id="fithint"></p><div id="fitr" class="sheetr"></div><div class="row" style="justify-content:center"><button class="btn alt" data-a="fitreset">Zurücksetzen</button><button class="btn" data-a="fitok" id="fitok">Fertig</button></div></div>
 <div id="cut" class="sheet" role="dialog" aria-modal="true" aria-label="Wappen zuschneiden" hidden><div class="sug" id="cuts" style="justify-content:center"></div><div class="sheetw"><canvas id="cutv" role="img" aria-label="Wappen im Rahmen"></canvas></div><p class="mute" id="cuthint">Schieb das Wappen in den Rahmen. Mit zwei Fingern machst du es größer. Kariert heißt durchsichtig.</p><div id="cutr" class="sheetr"></div><div class="row" style="justify-content:center;flex-wrap:nowrap"><button class="btn alt" data-a="cutno">Abbrechen</button><button class="btn alt" data-a="cutreset">Von vorn</button><button class="btn" data-a="cutok" id="cutok">Fertig</button></div></div>
 <dialog id="dlg"><img alt="Fertiges Bild"><p>Halte das Bild gedrückt und wähle „In Fotos sichern“. Am Computer geht das mit Rechtsklick.</p><button class="btn" id="dlgx">Schließen</button></dialog>
-<script src="lang.js?v=6"></script><script src="clubs.js?v=6"></script><script src="designs.js?v=6"></script><script src="backgrounds.js?v=6"></script><script src="styles2.js?v=6"></script><script src="sub.js?v=6"></script><script src="crestcut.js?v=6"></script><script src="app.js?v=6"></script>
+<script src="lang.js?v=7"></script><script src="clubs.js?v=7"></script><script src="designs.js?v=7"></script><script src="backgrounds.js?v=7"></script><script src="styles2.js?v=7"></script><script src="sub.js?v=7"></script><script src="crestcut.js?v=7"></script><script src="app.js?v=7"></script>
 </body></html>

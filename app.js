@@ -15,9 +15,11 @@ function sample(){
 const blank=()=>({v:1,sample:false,club:{name:'',short:'',c:['#1f4e8c','#ffffff'],crest:'',coach:''},players:[],
  match:{opp:{name:'',short:'',c:['#6b7078','#ffffff'],crest:''},home:true,date:'',time:'15:00',venue:'',comp:'',us:0,them:0,ht:'',capt:'',goals:[],form:'4-4-2',lineup:[]},
  ui:{tab:'setup',step:1,tpl:'spieltag',style:'verlauf',way:0,fmt:'story',pid:'',pid2:'',assist:'',min:'',card:'gelb',photo:true,view:'liste',note:'',heads:{}}});
+const okLeague=(l,team)=>{const str=(o,...k)=>k.every(x=>o[x]==null||typeof o[x]==='string'),id=x=>typeof x==='string'&&/^\w+$/.test(x);
+ return str(l,'name')&&Array.isArray(l.teams)&&l.teams.every(t=>team(t)&&id(t.id)&&str(t,'short','venue'))&&Array.isArray(l.games)&&l.games.every(g=>g&&id(g.id)&&id(g.tid)&&l.teams.some(t=>t.id===g.tid)&&str(g,'date','time','comp','venue','ht','capt')&&Number.isInteger(g.us)&&Number.isInteger(g.them)&&Array.isArray(g.goals)&&(!g.lineup||Array.isArray(g.lineup)&&g.lineup.every(x=>typeof x==='string')&&FORMS[g.form]!=null))};
 // Sicherungsdatei prüfen, bevor sie die Daten ersetzt
 function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every(x=>/^#[0-9a-f]{6}$/i.test(x)),pic=x=>x===''||/^data:image\/(png|jpeg);base64,/.test(x),team=t=>t&&typeof t.name==='string'&&col(t.c)&&pic(t.crest)&&(!t.crestRaw||pic(t.crestRaw))&&(!t.crestCut||CUTS[t.crestCut.shape]&&['z','ox','oy','r','a','tol'].every(k=>Number.isFinite(t.crestCut[k])));
- return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
+ return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&pic(p.photo))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(!d.league||okLeague(d.league,team))&&(d.match.opp.id==null||/^\w*$/.test(d.match.opp.id))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
 const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(u.style==='voll'&&t!=='wechsel'?'bild':['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
 const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
 const bgSet=i=>{const s={tint:MOTIFS[i]?.75:.2,y:.5,z:1,...((S.bgset||{})[i]||{})};if(s.x===.5&&!s.m)delete s.x;return s}; // ohne x wählt die Vorlage die Lage selbst
@@ -26,7 +28,34 @@ const hasBg=()=>['bild','beides'].includes(modeOf(S.ui.tpl));
 let S,edit=null,crestCols=null,before=null;
 const dbp=new Promise(r=>{try{const q=indexedDB.open('matchday-studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const load=async()=>{const d=await dbp;if(!d)return null;return new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})};
-let st,warned;const save=()=>{clearTimeout(st);st=setTimeout(async()=>{const d=await dbp;const bad=()=>{if(!warned){warned=1;toast('Speichern auf diesem Gerät klappt gerade nicht. Eingaben gehen beim Schließen verloren.')}};if(!d)return bad();try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(before||S,'state');t.onerror=t.onabort=bad}catch{bad()}},250)};
+let st,warned;const save=()=>{sync();clearTimeout(st);st=setTimeout(async()=>{const d=await dbp;const bad=()=>{if(!warned){warned=1;toast('Speichern auf diesem Gerät klappt gerade nicht. Eingaben gehen beim Schließen verloren.')}};if(!d)return bad();try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(before||S,'state');t.onerror=t.onabort=bad}catch{bad()}},250)};
+
+/* ---------- Liga: Gegner und Spiele merken ----------
+ S.match ist immer das geöffnete Spiel, S.match.opp eine Kopie des Gegners. sync() hält beides mit S.league gleich. */
+const NEUTRAL=['#6b7078','#ffffff'],nn=x=>String(x||'').trim().toLowerCase();
+const tm=id=>S.league.teams.find(t=>t.id===id),byName=n=>S.league.teams.find(t=>nn(t.name)===nn(n)),game=id=>S.league.games.find(x=>x.id===id);
+const played=m=>!!(m.us||m.them||m.ht||m.goals.length);
+const cpTeam=(a,b)=>Object.assign(a,{short:b.short,c:[...b.c],crest:b.crest||'',crestRaw:b.crestRaw||'',crestCut:b.crestCut||null});
+const oppOf=t=>cpTeam({name:t.name,id:t.id},t);
+function newTeam(n){n=n.trim().slice(0,60);const h=CLUBS.find(c=>nn(c.n)===nn(n)),t={id:uid(),venue:'',...(h?club(h.n):{name:n,short:initials(n),c:[...NEUTRAL],crest:'',crestRaw:'',crestCut:null})};S.league.teams.push(t);return t}
+function mig(){if(S.league)return;S.league={name:'',teams:[],games:[]};if(S.match.home&&S.club.venue==null)S.club.venue=S.match.venue}
+function stash(){const m=S.match,x=game(m.gid);if(x)Object.assign(x,{tid:m.opp.id,home:m.home,date:m.date,time:m.time,comp:m.comp,venue:m.venue,us:m.us,them:m.them,ht:m.ht||'',goals:m.goals.map(q=>({...q})),form:m.form,capt:m.capt||'',lineup:[...m.lineup]})}
+function sync(){if(!S.league)return;const o=S.match.opp,t=o.id&&tm(o.id);if(t){if(S.ui.tab==='league'){o.name=t.name;cpTeam(o,t)}else cpTeam(t,o)}stash()}
+function leave(){sync();const x=game(S.match.gid);if(x&&x.auto&&!x.date&&!played(x))S.league.games=S.league.games.filter(y=>y!==x)} // leere, nur angetippte Spiele nicht aufheben
+function venueFor(){const m=S.match,t=tm(m.opp.id),v=m.home?S.club.venue:t&&t.venue;if(v)m.venue=v;else if([S.club.venue,...S.league.teams.map(x=>x.venue)].includes(m.venue))m.venue=''}
+function openGame(x){const m=S.match;if(m.gid===x.id)return;leave();Object.assign(m,{gid:x.id,home:x.home,date:x.date||'',time:x.time||'',comp:x.comp||'',venue:x.venue||'',us:x.us,them:x.them,ht:x.ht||'',goals:x.goals.map(q=>({...q})),opp:oppOf(tm(x.tid))});if(x.lineup)Object.assign(m,{form:x.form,capt:x.capt||'',lineup:[...x.lineup]});if(!x.venue)venueFor();fill()}
+function clearMatch(){Object.assign(S.match,{gid:'',us:0,them:0,goals:[],ht:'',home:true,opp:{name:'',short:'',c:[...NEUTRAL],crest:''},date:'',time:''});venueFor()}
+function keepGame(){const m=S.match;if(m.opp.id&&!game(m.gid)){m.gid=uid();S.league.games.push({id:m.gid,tid:m.opp.id,auto:1});stash()}}
+// Gegner wechseln: vorhandenes offenes Spiel gegen ihn öffnen, sonst ein neues beginnen
+function oppTo(t){if(S.match.opp.id===t.id)return;const x=S.league.games.find(x=>x.tid===t.id&&(!played(x)||x.date>=today()));if(x)return openGame(x);leave();clearMatch();S.match.opp=oppOf(t);venueFor();keepGame()}
+// Getippten Gegner in die Liga übernehmen oder dort wiederfinden
+function adopt(){const m=S.match,o=m.opp;if(!S.league||S.ui.tab==='league'||!o.name.trim())return;const t=o.id&&tm(o.id);
+ if(t&&nn(t.name)!==nn(o.name)){const n=o.name;o.name=t.name;return oppTo(byName(n)||newTeam(n))}
+ if(!t){let f=byName(o.name);const x=f&&!m.gid&&!m.date&&S.league.games.find(x=>x.tid===f.id&&!played(x));const own=o.crest||o.c.join()!==NEUTRAL.join();
+  if(x){if(own)cpTeam(f,o);return openGame(x)}
+  if(f){if(own)cpTeam(f,o)}else{f=newTeam(o.name);if(own)cpTeam(f,o)}
+  m.opp=oppOf(f);if(!m.home&&m.venue&&!f.venue)f.venue=m.venue;else venueFor()}
+ keepGame()}
 
 /* ---------- Bilder ---------- */
 const imgs=new Map();
@@ -101,14 +130,16 @@ function glyphs(){ // Sonderzeichen in Namen nachladen
 function paint(){glyphs();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
  const l=$('#logo').getContext('2d');l.clearRect(0,0,162,162);g=l;P={bg:S.club.c[0],fg:'#fff',ac:'#fff'};crest(team(S.club),81,81,158);
  const v=$('#view');if(v)render(v,S.ui,1080);
- clearTimeout(tt);tt=setTimeout(()=>{document.querySelectorAll('[data-th]').forEach(c=>render(c,{...S.ui,...JSON.parse(c.dataset.th)},260));document.querySelectorAll('[data-bgth]').forEach(c=>{const i=c.dataset.bgth,im=MOTIFS[i]?motif(i):img(S.bgs.find(b=>b.id===i)?.src);if(im){const w=ways(S.club.c);g=c.getContext('2d');P=w[S.ui.way]||w[0];D={bg:{...bgSet(i),img:im}};bgIn(0,0,180,240)}})},v?60:0)})}
+ clearTimeout(tt);tt=setTimeout(()=>{document.querySelectorAll('[data-th]').forEach(c=>render(c,{...S.ui,...JSON.parse(c.dataset.th)},260));document.querySelectorAll('[data-bgth]').forEach(c=>{const i=c.dataset.bgth,im=MOTIFS[i]?motif(i):img(S.bgs.find(b=>b.id===i)?.src);if(im){const w=ways(S.club.c);g=c.getContext('2d');P=w[S.ui.way]||w[0];D={bg:{...bgSet(i),img:im}};bgIn(0,0,180,240)}});const soft=getComputedStyle(document.documentElement).getPropertyValue('--soft').trim();document.querySelectorAll('[data-cr]').forEach(c=>{const t=tm(c.dataset.cr);if(!t)return;g=c.getContext('2d');g.clearRect(0,0,132,132);P={bg:soft,fg:'#fff',ac:'#fff'};crest(team(t),66,66,126)})},v?60:0)})}
 
 /* ---------- Oberfläche ---------- */
-const TABS={make:'Erstellen',match:'Spiel',squad:'Kader',club:'Verein'};
+const TABS={make:'Erstellen',match:'Spiel',squad:'Kader',league:'Liga',club:'Verein'};
+let navHtml='';
 function shell(){
  const c=S.club.c[0],on=best(c,[S.club.c[1]||'#ffffff'],4.5),r=document.documentElement.style;r.setProperty('--club',c);r.setProperty('--onclub',on);
  $('#cname').textContent=S.club.name||tr('Dein Verein');const m=S.match;$('#mline').textContent=S.ui.tab==='setup'?tr('Einrichtung'):tr(m.home?'gegen ':'bei ')+(m.opp.name||'…')+(m.time?', '+m.time+(LANG==='de'?' Uhr':''):'');
- $('#nav').hidden=S.ui.tab==='setup';$('#nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.ui.tab===k}">${tr(v)}</button>`).join('');$('#lang').textContent=LANG==='de'?'EN':'DE';$('#lang').setAttribute('aria-label',LANG==='de'?'Switch to English':'Auf Deutsch umstellen')}
+ $('#nav').hidden=S.ui.tab==='setup';const nv=Object.entries(TABS).map(([k,v])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.ui.tab===k}">${tr(v)}</button>`).join('');if(nv!==navHtml)$('#nav').innerHTML=navHtml=nv; // sonst geht ein Tipp auf den Reiter verloren, während ein Feld verlassen wird
+ $('#lang').textContent=LANG==='de'?'EN':'DE';$('#lang').setAttribute('aria-label',LANG==='de'?'Switch to English':'Auf Deutsch umstellen')}
 const sel=(id,path,list,val,l)=>`<label for="${id}">${l}<select id="${id}" data-s="${path}">${list}</select></label>`;
 const inp=(id,path,val,l,x='')=>`<label for="${id}">${l}<input id="${id}" data-s="${path}" value="${esc(val)}" ${x}></label>`;
 const none=v=>`<option value=""${v?'':' selected'}>Keine Angabe</option>`+pls(v);
@@ -118,7 +149,8 @@ const goalsUI=()=>S.match.goals.length?`<div class="sug">${S.match.goals.map((x,
 const lineUI=()=>`<div class="grid">${sel('form','match.form',Object.entries(FORMS).map(([k,v])=>opt(k,k+(v?' ('+v+')':''),S.match.form)).join(''),0,'Formation')}${sel('capt','match.capt',none(S.match.capt),0,'Kapitän')}${inp('coach','club.coach',S.club.coach||'','Trainer','maxlength="40"')}</div><h3>Startelf</h3><div class="lineup">${S.match.lineup.map((id,i)=>`<label for="lu${i}"><span>${posn(i)}</span><select id="lu${i}" data-lu="${i}"><option value="">Frei</option>${pls(id)}</select></label>`).join('')}</div>`;
 const posn=i=>{const f=S.match.form.split('-').map(Number);if(!i)return'Tor';let k=i-1;for(let r=0;r<f.length;r++){if(k<f[r])return r===0?'Abwehr':r===f.length-1?'Angriff':'Mitte';k-=f[r]}};
 const ways_=()=>ways(S.club.c);
-const sug=(q,who)=>{q=q.trim().toLowerCase();if(!q)return'';const n=s=>s.toLowerCase();const l=CLUBS.filter(c=>n(c.n).includes(q)||n(c.s)===q).slice(0,6);if(l.length===1&&n(l[0].n)===q)return'';return l.map(c=>`<button class="chip" data-a="pick" data-v="${who}|${esc(c.n)}">${dots(c.c)}${esc(c.n)}</button>`).join('')};
+const sug=(q,who)=>{q=q.trim().toLowerCase();if(!q)return'';const n=s=>s.toLowerCase();const mine=who==='opp'?S.league.teams.filter(t=>n(t.name).includes(q)&&n(t.name)!==q).slice(0,6):[],l=CLUBS.filter(c=>!mine.some(t=>n(t.name)===n(c.n))&&n(c.n).includes(q)||n(c.s)===q).slice(0,6);if(!mine.length&&l.length===1&&n(l[0].n)===q)return'';return mine.map(t=>`<button class="chip" data-a="opp" data-v="${t.id}">${crv(t.id,30)}${esc(t.name)}</button>`).join('')+l.map(c=>`<button class="chip" data-a="pick" data-v="${who}|${esc(c.n)}">${dots(c.c)}${esc(c.n)}</button>`).join('')};
+const crv=(id,px)=>`<canvas data-cr="${id}" width="132" height="132" style="width:${px}px;height:${px}px" aria-hidden="true"></canvas>`;
 const dots=c=>`<span class="dots">${c.map(x=>`<i style="background:${esc(x)}"></i>`).join('')}</span>`;
 const teamUI=(who,c)=>`${inp(who+'name',who+'.name',c.name,who==='club'?'Vereinsname':'Gegner','autocomplete="off" placeholder="Zum Beispiel FC Bayern"')}<div class="sug" id="sug-${who}" style="margin:10px 0"></div>
  <div class="row" style="margin:12px 0">${c.crest?`<img src="${esc(c.crest)}" alt="Wappen" style="height:64px;max-width:90px">`:''}<label class="up">${c.crest?'Wappen ersetzen':'Wappen hochladen'}<input type="file" accept="image/*" data-f="crest|${who}" id="cr-${who}"></label>${c.crest?`<button class="btn alt" data-a="cut" data-v="${who}">Wappen zuschneiden</button><button class="btn alt" data-a="nocrest" data-v="${who}">Entfernen</button>`:''}</div>
@@ -126,6 +158,12 @@ const teamUI=(who,c)=>`${inp(who+'name',who+'.name',c.name,who==='club'?'Vereins
  ${crestCols?.who===who&&crestCols.sets.length?`<h3>Aus dem Wappen erkannt</h3><div class="sug">${crestCols.sets.map((s,i)=>`<button class="chip" data-a="cols" data-v="${who},${i}">${dots(s)} Übernehmen</button>`).join('')}</div>`:''}
  <div class="grid" style="margin-top:12px">${inp(who+'short',who+'.short',c.short,'Kürzel','maxlength="4"')}</div>`;
 
+const byAbc=()=>[...S.league.teams].sort((a,b)=>a.name.localeCompare(b.name,'de'));
+const oppStrip=()=>S.league.teams.length>1?`<div class="strip">${byAbc().map(t=>`<button class="tile" data-a="opp" data-v="${t.id}" aria-pressed="${S.match.opp.id===t.id}">${crv(t.id,56)}<span>${esc(t.name)}</span></button>`).join('')}</div>`:'<p class="mute">Unter Liga trägst du alle Gegner einmal ein. Danach tippst du sie hier nur noch an.</p>';
+let ng=null; // Formular für ein neues Spiel im Spielplan
+const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+const gameRow=x=>{const t=tm(x.tid),en=LANG!=='de',d=x.date?new Date(x.date+'T12:00').toLocaleDateString(en?'en-GB':'de-DE',{weekday:'short',day:'numeric',month:'short'}):tr('Ohne Datum'),on=S.match.gid===x.id;
+ return`<div class="pl"><span class="pic">${crv(t.id,48)}</span><button data-a="open" data-v="${x.id}"${on?' aria-current="true"':''}>${esc(tr(x.home?'gegen ':'bei ')+t.name)}<br><span class="mute">${esc([d,x.time&&x.time+(en?'':' Uhr'),played(x)&&(x.home?x.us+':'+x.them:x.them+':'+x.us),on&&tr('geöffnet')].filter(Boolean).join(', '))}</span></button><button class="ic" data-a="delgame" data-v="${x.id}" aria-label="Spiel löschen">×</button></div>`};
 const BULK=n=>`<label for="bulk">Ein Spieler pro Zeile, Nummer zuerst<textarea id="bulk" rows="${n}" placeholder="1 Max Muster&#10;4 Ali Beispiel"></textarea></label>`;
 const addLines=()=>{const l=$('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;for(const t of l){const m=t.match(/^(\d{1,3})?[\s.,;:)\-]*(.*)$/);if(m[2]){n++;S.players.push({id:uid(),no:m[1]||'',name:m[2].slice(0,40),photo:'',cut:false,zoom:1,oy:.2})}}return n};
 const MODES={bild:'Hintergrundbild',spieler:'Spieler',beides:'Spieler vor Hintergrund',ohne:'Ohne Bild'};
@@ -163,6 +201,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  <h2>Farben von ${esc(S.club.name)}</h2><div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>
  ${bgUI()}
  <h2>Inhalt</h2><div class="grid">
+ ${S.league.teams.length>1&&!['neu','geburtstag'].includes(u.tpl)?`<label for="oppsel">Gegner<select id="oppsel" data-op="1">${S.match.opp.id?'':'<option value="">Keine Angabe</option>'}${byAbc().map(t=>opt(t.id,t.name,S.match.opp.id)).join('')}</select></label>`:''}
  ${has('player')&&(!['spieltag','anpfiff','aufstellung','halbzeit','endstand'].includes(u.tpl)||['spieler','beides'].includes(modeOf(u.tpl)))?sel('pid','ui.pid',pls(u.pid),0,u.tpl==='wechsel'?'Kommt rein':'Spieler'):''}${has('player2')?sel('pid2','ui.pid2',pls(u.pid2),0,'Geht raus'):''}
  ${has('min')?inp('min','ui.min',u.min,'Minute','inputmode="numeric" maxlength="5"'):''}
  ${has('assist')?sel('assist','ui.assist',none(u.assist),0,'Vorlage'):''}
@@ -177,7 +216,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  ${has('lineup')?'<div style="margin-top:14px">'+lineUI()+'</div>':''}
  ${S.sample?'<p class="mute">Spieler, Gegner und Ergebnis sind Beispiele. Trage unter Verein, Kader und Spiel deine eigenen Daten ein.</p>':''}</div></div>`},
 match(){const m=S.match;return`<div class="two"><section><h2>Nächstes Spiel</h2><div class="grid">${sel('home','match.home',opt('1','Heimspiel',m.home?1:0)+opt('0','Auswärtsspiel',m.home?1:0),0,'Wo')}${inp('comp','match.comp',m.comp,'Wettbewerb','maxlength="30"')}${inp('date','match.date',m.date,'Datum','type="date"')}${inp('time','match.time',m.time,'Anstoß','type="time"')}${inp('venue','match.venue',m.venue,'Spielort','maxlength="40"')}</div>
- <h3>Gegner</h3>${teamUI('opp',m.opp)}</section><section><h2>Spielstand</h2>${scoreUI()}<h3>Torschützen</h3>${goalsUI()}<div class="row" style="margin-top:14px"><button class="btn alt" data-a="newmatch">Neues Spiel anlegen</button></div></section></div>`},
+ <h3>Gegner</h3>${oppStrip()}${teamUI('opp',m.opp)}</section><section><h2>Spielstand</h2>${scoreUI()}<h3>Torschützen</h3>${goalsUI()}<div class="row" style="margin-top:14px"><button class="btn alt" data-a="newmatch">Neues Spiel anlegen</button></div></section></div>`},
 squad(){return`<h2>${S.players.length} Spieler im Kader</h2><p class="mute">Am besten wirken freigestellte Fotos. Auf dem iPhone hältst du die Person im Foto gedrückt, wählst „Teilen“ und sicherst das Bild. Der Hintergrund ist dann weg, und die App erkennt das.</p>
  <div class="row"><button class="btn" data-a="addp">Spieler hinzufügen</button><button class="btn alt" data-a="paste">Liste einfügen</button>${S.sample?'<button class="btn alt" data-a="clearp">Beispielspieler löschen</button>':''}</div>
  ${edit==='paste'?`<div class="edit">${BULK(7)}<div class="row"><button class="btn" data-a="bulk">Übernehmen</button><button class="btn alt" data-a="closep">Abbrechen</button></div></div>`:''}
@@ -186,17 +225,26 @@ squad(){return`<h2>${S.players.length} Spieler im Kader</h2><p class="mute">Am b
  ${p.photo?`<div class="grid">${inp('pz','p.zoom',p.zoom,'Größe','type="range" min="1" max="2.2" step="0.05"')}${inp('po','p.oy',p.oy,'Ausschnitt oben bis unten','type="range" min="0" max="1" step="0.02"')}</div><canvas data-th='${esc(JSON.stringify({tpl:'tor',pid:p.id}))}' style="width:170px;border-radius:8px"></canvas>`:''}
  <div class="row"><button class="btn" data-a="closep">Fertig</button></div></div>`:
  `<div class="pl">${p.photo?`<img class="pic" src="${esc(p.photo)}" alt="">`:`<span class="pic">${esc(p.no||'–')}</span>`}<button data-a="editp" data-v="${p.id}">${esc(p.name||'Ohne Namen')}<br><span class="mute">${p.photo?(p.no?'Nummer '+esc(p.no):'Ohne Nummer'):'Noch kein Foto'}</span></button><button class="ic" data-a="delp" data-v="${p.id}" aria-label="${esc(p.name)} löschen">×</button></div>`).join('')}</div>`},
+league(){const l=S.league,now=today(),gs=[...l.games].sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1),next=gs.filter(x=>!x.date||x.date>=now),past=gs.filter(x=>x.date&&x.date<now).reverse();
+ return`<div class="two"><section><h2>Deine Liga</h2>${inp('lname','league.name',l.name,'Name der Liga','maxlength="30" placeholder="Zum Beispiel Kreisliga A"')}
+ <h3>${l.teams.length} Gegner gespeichert</h3><p class="mute">Wappen, Farben und Platz bleiben gespeichert. Gegner, die du unter Spiel einträgst, kommen von selbst dazu.</p>
+ <div class="row"><button class="btn" data-a="addt">Gegner hinzufügen</button><button class="btn alt" data-a="pastet">Liste einfügen</button></div>
+ ${edit==='pastet'?`<div class="edit"><label for="bulkt">Ein Verein pro Zeile<textarea id="bulkt" rows="8" placeholder="SV Muster&#10;TuS Beispiel"></textarea></label><div class="row"><button class="btn" data-a="bulkt">Übernehmen</button><button class="btn alt" data-a="closep">Abbrechen</button></div></div>`:''}
+ <div style="margin-top:12px">${byAbc().sort((a,b)=>!!a.name-!!b.name).map(t=>edit===t.id?`<div class="edit" id="tedit">${teamUI('team',t)}<div class="grid">${inp('tvenue','team.venue',t.venue||'','Platz bei Auswärtsspielen','maxlength="40"')}</div><div class="row"><button class="btn" data-a="closet">Fertig</button><button class="btn alt" data-a="delt" data-v="${t.id}">Gegner löschen</button></div></div>`:
+ `<div class="pl tm"><span class="pic">${crv(t.id,48)}</span><button data-a="editt" data-v="${t.id}">${esc(t.name||'Ohne Namen')}<br><span class="mute">${t.crest?'Wappen gespeichert':'Noch kein Wappen'}</span></button>${t.crest?'':`<label class="up">Wappen<input type="file" accept="image/*" data-f="crest|${t.id}" aria-label="Wappen hochladen"></label>`}</div>`).join('')}</div></section>
+ <section><h2>Spielplan</h2>${l.teams.length?`${ng?`<div class="edit"><div class="grid">${sel('ngt','ng.tid',byAbc().map(t=>opt(t.id,t.name,ng.tid)).join(''),0,'Gegner')}${sel('ngh','ng.home',opt('1','Heimspiel',ng.home?1:0)+opt('0','Auswärtsspiel',ng.home?1:0),0,'Wo')}${inp('ngd','ng.date',ng.date,'Datum','type="date"')}${inp('ngz','ng.time',ng.time,'Anstoß','type="time"')}${inp('ngc','ng.comp',ng.comp,'Wettbewerb','maxlength="30"')}</div><div class="row"><button class="btn" data-a="saveg">Spiel speichern</button><button class="btn alt" data-a="closeg">Schließen</button></div></div>`:'<div class="row"><button class="btn" data-a="addg">Spiel hinzufügen</button></div>'}`:'<p class="mute">Trage zuerst einen Gegner ein.</p>'}
+ ${next.length?'<h3>Nächste Spiele</h3><p class="mute">Tippe ein Spiel an, dann stellen sich alle Grafiken darauf ein.</p>'+next.map(gameRow).join(''):''}${past.length?'<h3>Gespielt</h3>'+past.map(gameRow).join(''):''}</section></div>`},
 club(){return`<div class="two"><section><h2>Dein Verein</h2><p class="mute">Tippe den Namen ein und wähle deinen Verein, dann kommen die Farben von selbst. Steht er nicht in der Liste, lade das Wappen hoch: Die App liest die Farben daraus.</p>${teamUI('club',S.club)}</section>
  <section><h2>So sehen deine Designs aus</h2><div class="strip">${Object.keys(STYLES).slice(0,4).map((k,i)=>`<button class="th" data-a="go" data-v="${k},${i%ways_().length}"><canvas data-th='${JSON.stringify({style:k,way:i%ways_().length,tpl:'tor',fmt:'story'})}' style="height:230px"></canvas>${STYLES[k].n}</button>`).join('')}</div><p class="mute">Verein, Kader und Fotos bleiben auf diesem Gerät. Fotos und Wappen brauchst du mit Erlaubnis, bei Kindern die der Eltern.</p>
  <h2 style="margin-top:28px">Daten</h2><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
 function ui(){const x=$('#tpls')?.scrollLeft;const sc=[...document.querySelectorAll('.strip')].map(e=>e.scrollLeft),f=document.activeElement?.id;shell();$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());document.querySelectorAll('.strip').forEach((e,i)=>e.scrollLeft=sc[i]||0);if(x!=null&&$('#tpls'))$('#tpls').scrollLeft=x;if(f)document.getElementById(f)?.focus({preventScroll:true});paint()}
-let tm,undo;function toast(t,u){const e=$('#toast');e.children[0].textContent=tr(t);e.children[1].hidden=!u;undo=u;e.hidden=false;clearTimeout(tm);tm=setTimeout(()=>e.hidden=true,u?8000:4000)}
+let toastT,undo;function toast(t,u){const e=$('#toast');e.children[0].textContent=tr(t);e.children[1].hidden=!u;undo=u;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,u?8000:4000)}
 $('#toast').children[1].onclick=()=>{S=undo;$('#toast').hidden=true;done()};
 const snap=()=>JSON.parse(JSON.stringify(S));
-const done=()=>{save();ui()};
-const T_=w=>w==='club'?S.club:S.match.opp;
+const done=()=>{adopt();save();ui()};
+const T_=w=>w==='club'?S.club:w==='opp'?S.match.opp:tm(w==='team'?edit:w)||S.match.opp;
 const goalsN=()=>1+S.match.form.split('-').reduce((a,b)=>a+ +b,0);
-function setTeam(who,n){const c=CLUBS.find(c=>c.n===n),o=snap(),t=T_(who),lost=t.crest;Object.assign(t,club(c.n));if(who==='club')S.ui.way=0;crestCols=null;done();if(lost)toast('Wappen des vorigen Vereins entfernt.',o)}
+function setTeam(who,n){if(who==='opp'){S.match.opp.name=n;crestCols=null;return done()}const c=CLUBS.find(c=>c.n===n),o=snap(),t=T_(who),lost=t.crest;Object.assign(t,club(c.n));if(who==='club')S.ui.way=0;crestCols=null;done();if(lost)toast('Wappen des vorigen Vereins entfernt.',o)}
 
 // Außerhalb von Claude: am Handy teilen (dort „Bild sichern“), sonst normal herunterladen
 const phone=/iP(hone|ad|od)|Android/.test(navigator.userAgent);
@@ -207,7 +255,7 @@ async function out(name,blob){
 function crestSave(w,r,cols,fresh,o){const tm=T_(w),known=CLUBS.some(c=>c.n===tm.name);Object.assign(tm,r);const[a,b,c,d]=cols,sets=[[a,b||'#ffffff'],b&&c&&[a,b,c],b&&[b,a],c&&[a,c],d&&[a,b,d]].filter(Boolean);crestCols={who:w,sets:a?sets:[]};
  const take=fresh&&!known&&a;if(take){tm.c=[...(sets[1]?.length===3?sets[1]:sets[0])];if(w==='club')S.ui.way=0}done();toast(take?'Farben aus dem Wappen übernommen.':'Wappen gespeichert.',o)}
 const ACT={
-lang(){const sm=S.sample&&[['venue','Heimstadion'],['comp','20. Spieltag']].filter(([k,v])=>S.match[k]===tr(v));LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}if(sm)sm.forEach(([k,v])=>S.match[k]=tr(v));trPage();$('#toast').hidden=true;done()},
+lang(){const sm=S.sample&&[['venue','Heimstadion'],['comp','20. Spieltag']].filter(([k,v])=>S.match[k]===tr(v));LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}if(sm){const same=S.club.venue===S.match.venue;sm.forEach(([k,v])=>S.match[k]=tr(v));if(same)S.club.venue=S.match.venue}trPage();$('#toast').hidden=true;done()},
 cut(w){const t=T_(w);const src=t.crestRaw||t.crest;ready(src).then(im=>cutOpen(w,src,t.crestRaw&&t.crestCut,im)).catch(()=>toast('Das Wappen lässt sich nicht öffnen.'))},
 cutshape(v){const q=cutS.q;q.shape=v;if(v==='rund')q.a=0;if(v==='schild')q.a=-.19;cutDraw()},
 cutreset(){document.activeElement.blur();cutS.q=cutStart(cutS.im);cutDraw()},
@@ -227,13 +275,27 @@ next(){const u=S.ui;$('#toast').hidden=true;if(u.step===1&&!S.club.name.trim()){
 back(){$('#toast').hidden=true;if(S.ui.step===2)addLines();S.ui.step--;crestCols=null;done();scrollTo(0,0)},
 cancel(){S=before||sample();before=null;fill();done();scrollTo(0,0)},
 async backup(){const data=new Blob([JSON.stringify(S)],{type:'application/json'});if(!window.claude){await out('matchday-sicherung.json',data);return}if(!dl)return toast('Sichern geht nur, wenn du die App bei Claude angemeldet öffnest.');try{await dl.save({filename:'matchday-sicherung.json',data});toast('Sicherung gespeichert.')}catch{toast('Die Sicherung wurde nicht gespeichert.')}},
-tab(v){S.ui.tab=v;edit=null;done();scrollTo(0,0)},
+tab(v){adopt();sync();S.league.teams=S.league.teams.filter(t=>t.name.trim()||t.id===S.match.opp.id||S.league.games.some(x=>x.tid===t.id));S.ui.tab=v;edit=null;ng=null;crestCols=null;done();scrollTo(0,0)},
 ui(v){const[k,x]=v.split(',');S.ui[k]=k==='way'?+x:x;done()},
 go(v){const[a,b]=v.split(',');Object.assign(S.ui,{style:a,way:+b,tab:'make'});done();scrollTo(0,0)},
 pt(v){const[k,n]=v.split(',');S.match[k]=Math.max(0,S.match[k]+ +n);done()},
 goal(){const u=S.ui;if(!P_(u.pid))return toast('Lege zuerst einen Spieler an.');const o=snap();S.match.goals.push({pid:u.pid,min:u.min});S.match.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));S.match.us++;done();toast('Tor eingetragen.',o)},
 delgoal(v){const o=snap();S.match.goals.splice(+v,1);S.match.us=Math.max(0,S.match.us-1);done();toast('Tor gelöscht.',o)},
-newmatch(){const o=snap();Object.assign(S.match,{us:0,them:0,goals:[],ht:'',opp:{name:'',short:'',c:['#6b7078','#ffffff'],crest:''},date:'',time:''});done();toast('Neues Spiel angelegt.',o);$('#oppname')?.focus()},
+opp(id){const o=snap(),t=tm(id);if(S.match.opp.id===id){S.match.opp.name=t.name;return done()}S.match.opp.id&&(S.match.opp.name=tm(S.match.opp.id).name);crestCols=null;oppTo(t);done();toast(S.match.date?'Gespeichertes Spiel geöffnet.':'Neues Spiel begonnen. Das vorige findest du unter Liga.',o)},
+open(id){const o=snap();openGame(game(id));S.ui.tab='make';edit=ng=null;done();scrollTo(0,0);toast('Spiel geöffnet.',o)},
+addt(){const t=newTeam('');edit=t.id;crestCols=null;done();$('#teamname').focus()},
+editt(v){edit=v;crestCols=null;ui()},
+closet(){const t=tm(edit);if(t&&!t.name.trim())return $('#teamname').focus();edit=null;crestCols=null;done()},
+pastet(){edit='pastet';ui();$('#bulkt').focus()},
+bulkt(){const o=snap();let n=0;for(const x of $('#bulkt').value.split('\n').map(x=>x.trim()).filter(Boolean))if(!byName(x)&&nn(x)!==nn(S.club.name)){newTeam(x);n++}edit=null;done();toast(n+' Gegner übernommen.',o)},
+delt(id){const o=snap(),gs=S.league.games.filter(x=>x.tid===id),cur=S.match.opp.id===id;S.league.games=S.league.games.filter(x=>x.tid!==id);S.league.teams=S.league.teams.filter(t=>t.id!==id);if(cur)ACT.after();edit=null;ng=null;done();toast(gs.length?'Gegner und seine Spiele gelöscht.':'Gegner gelöscht.',o)},
+delgame(id){const o=snap();S.league.games=S.league.games.filter(x=>x.id!==id);if(S.match.gid===id)ACT.after();done();toast('Spiel gelöscht.',o)},
+after(){S.match.gid='';const x=S.league.games.filter(x=>!played(x)).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1)[0];if(x)openGame(x);else clearMatch()},
+addg(){const l=byAbc(),m=S.match;ng={tid:(l.find(t=>!S.league.games.some(x=>x.tid===t.id))||l[0]).id,home:true,date:'',time:m.time||'15:00',comp:S.league.name||m.comp||''};ui()},
+closeg(){ng=null;ui()},
+saveg(){const o=snap();S.league.games.push({id:uid(),...ng,venue:'',us:0,them:0,ht:'',goals:[]});const l=byAbc();ng.tid=(l.find(t=>!S.league.games.some(x=>x.tid===t.id))||l[(l.findIndex(t=>t.id===ng.tid)+1)%l.length]).id;ng.home=!ng.home;
+ if(ng.date){const d=new Date(ng.date+'T12:00');d.setDate(d.getDate()+7);ng.date=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')}done();toast('Spiel gespeichert.',o)},
+newmatch(){const o=snap();leave();clearMatch();crestCols=null;done();toast('Neues Spiel angelegt. Das vorige findest du unter Liga.',o);$('#oppname')?.focus()},
 pick(v){const[w,n]=v.split('|');setTeam(w,n)},
 nocrest(w){const o=snap();Object.assign(T_(w),{crest:'',crestRaw:'',crestCut:null});crestCols=null;done();toast('Wappen entfernt.',o)},
 addcol(w){T_(w).c.push('#111111');done()},delcol(w){T_(w).c.length=2;if(w==='club')S.ui.way=0;done()},
@@ -250,7 +312,7 @@ async save(){const c=document.createElement('canvas');await Promise.all([S.club.
  if(dl)try{await dl.save({filename:name,data:blob});return toast('Bild gespeichert.')}catch{}
  else if(!window.claude&&await out(name,blob))return;
  $('#dlg img').src=c.toDataURL('image/png');$('#dlg').showModal?$('#dlg').showModal():$('#dlg').setAttribute('open','')}};
-function fill(){const n=goalsN(),l=S.match.lineup;l.length=Math.min(l.length,n);while(l.length<n)l.push('');for(let i=0;i<n;i++)if(!P_(l[i]))l[i]=S.players.find(p=>!l.includes(p.id))?.id||'';if(!P_(S.ui.pid))S.ui.pid=S.players[0]?.id||'';if(!P_(S.ui.pid2))S.ui.pid2=S.players[1]?.id||''}
+function fill(){mig();const n=goalsN(),l=S.match.lineup;l.length=Math.min(l.length,n);while(l.length<n)l.push('');for(let i=0;i<n;i++)if(!P_(l[i]))l[i]=S.players.find(p=>!l.includes(p.id))?.id||'';if(!P_(S.ui.pid))S.ui.pid=S.players[0]?.id||'';if(!P_(S.ui.pid2))S.ui.pid2=S.players[1]?.id||''}
 $('#fitv').addEventListener('pointerdown',e=>{e.preventDefault();document.activeElement.blur();try{e.target.setPointerCapture(e.pointerId)}catch(x){}fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
 $('#fitv').addEventListener('pointermove',fitMove);['pointerup','pointercancel'].forEach(n=>$('#fitv').addEventListener(n,e=>{if(fingers.delete(e.pointerId))save()}));
 $('#cutv').addEventListener('pointerdown',e=>{e.preventDefault();document.activeElement.blur();try{e.target.setPointerCapture(e.pointerId)}catch(x){}cutF.set(e.pointerId,{x:e.clientX,y:e.clientY})});
@@ -259,26 +321,34 @@ $('#fit').addEventListener('change',()=>save());document.addEventListener('keydo
 $('#dlgx').onclick=()=>$('#dlg').close?$('#dlg').close():$('#dlg').removeAttribute('open');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.v)});
 const set=(e)=>{const t=e.target,d=t.dataset;
- if(d.s){let[a,b,c]=d.s.split('.'),v=t.value;const o=a==='ui'?S.ui:a==='match'?S.match:a==='p'?P_(edit):T_(a);
+ if(d.s){let[a,b,c]=d.s.split('.'),v=t.value;const o=a==='ui'?S.ui:a==='match'?S.match:a==='p'?P_(edit):a==='league'?S.league:a==='ng'?ng:T_(a);
   if(b==='home'||b==='photo')v=v==='1';if(b==='zoom'||b==='oy')v=+v;if(c)o[b][c]=v;else o[b]=v;
-  if(b==='name'&&(a==='club'||a==='opp')){o.short=initials(v);const s=$('#'+a+'short');if(s)s.value=o.short;const hit=CLUBS.find(c=>c.n.toLowerCase()===v.trim().toLowerCase());if(e.type==='change'){if(hit)setTimeout(()=>{if(T_(a).name!==hit.n||T_(a).c.join()!==hit.c.join())setTeam(a,hit.n)},250)}else $('#sug-'+a).innerHTML=sug(v,a)}
+  if(d.s==='match.venue'){if(S.match.home)S.club.venue=v;else if(tm(S.match.opp.id))tm(S.match.opp.id).venue=v}
+  if(d.s==='team.venue'&&S.match.opp.id===edit&&!S.match.home)S.match.venue=v;
+  if(d.s==='match.home')venueFor();
+  if(d.s==='opp.name'&&e.type==='change')setTimeout(()=>{const m=S.match;if(m.opp.name!==v||S.ui.tab==='league')return;const k=()=>JSON.stringify([m.opp.name,m.opp.short,m.opp.c,m.opp.crest.length,m.date,m.venue]),x=k();adopt();if(k()!==x){crestCols=null;done()}else save()},400);
+  if(b==='name'&&['club','opp','team'].includes(a)){o.short=initials(v);const s=$('#'+a+'short');if(s)s.value=o.short;const hit=CLUBS.find(c=>c.n.toLowerCase()===v.trim().toLowerCase());if(e.type==='change'){if(hit&&a!=='opp')setTimeout(()=>{if(T_(a).name!==hit.n||T_(a).c.join()!==hit.c.join())setTeam(a,hit.n)},250)}else{$('#sug-'+a).innerHTML=sug(v,a);paint()}}
   if(b==='form'){fill();done();return}
   if(t.tagName==='SELECT'){done();return}shell();save();paint()}
  if(d.c){const[w,i]=d.c.split(',');T_(w).c[i]=v5(t.value);if(w==='club'&&e.type==='change')S.ui.way=0;shell();save();paint()}
+ if(d.op){if(t.value)ACT.opp(t.value);return}
  if(d.cut)return cutSet(d.cut,+t.value);
  if(d.bg){bgPut({[d.bg]:'xy'.includes(d.bg)?1-t.value:+t.value});return fitDraw()}
  if(d.lu!=null&&e.type==='change'){const l=S.match.lineup,j=l.indexOf(t.value);if(t.value&&j>=0)l[j]=l[d.lu];l[d.lu]=t.value;done()}};
 const v5=x=>x.toLowerCase();
 document.addEventListener('input',e=>{if(e.target.tagName!=='SELECT')set(e)});
-document.addEventListener('change',async e=>{const t=e.target,f=t.dataset.f;if(!f)return set(e);const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
+document.addEventListener('change',e=>e.target.dataset.f?upload(e.target):set(e));
+// Wird die Ansicht neu gezeichnet, solange die Fotoauswahl offen ist, meldet sich das alte Feld nur noch direkt
+document.addEventListener('click',e=>{const t=e.target;if(t.type==='file')t.onchange=()=>{if(!document.contains(t))upload(t)}});
+async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
  try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;S.ui.tab='club';fill();done();return toast('Sicherung geladen.',o)}
  if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return ACT.fit()}
  if(k==='photo'){const r=await readPhoto(file);await ready(r.photo);Object.assign(P_(w),r,{zoom:1,oy:.2});done();toast(r.cut?'Freigestelltes Foto erkannt.':'Foto gespeichert.')}
  else{const[c,x]=await shrink(file,900),d=x.getImageData(0,0,c.width,c.height).data;let a=0;for(let i=3;i<d.length;i+=4)if(d[i]<250){a=1;break}const src=a?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9);cutOpen(w,src,null,await ready(src))}}
- catch{toast('Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.')}});
+ catch{toast('Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.')}}
 
 /* ---------- Start ---------- */
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
-(async()=>{S=await load()||blank();fill();trPage();ui();
+(async()=>{S=await load()||blank();fill();adopt();trPage();ui();
 })();
 }
