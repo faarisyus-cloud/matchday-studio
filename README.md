@@ -8,3 +8,4 @@ Web-App, mit der Fußballvereine Spieltag-Grafiken erstellen: Verein anlegen, Ka
 - Die Schriften in `fonts/` stehen unter der SIL Open Font License.
 - Vereinsnamen dienen nur als Beispiel, echte Wappen sind nicht enthalten.
 - Bei jeder Änderung an den Skripten die Zahl hinter `?v=` in `index.html` erhöhen, sonst zeigen Browser kurz alte Dateien.
+- Aussehen der App: drei Designs (Dunkel, Vereinsfarbe, Hell) über `data-look` am `<html>`. Farben stehen in `index.html`, die Vereinsfarbe rechnet `dress()` in `app.js` lesbar.
