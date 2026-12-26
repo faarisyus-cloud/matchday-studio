@@ -24,7 +24,9 @@ const TPL={
  motm:{n:'Spieler des Spiels',head:'Spieler des Spiels',f:['player','score']},
  neu:{n:'Neuzugang',head:'Willkommen',f:['player','note']},
  geburtstag:{n:'Geburtstag',head:'Alles Gute!',f:['player','note']},
- absage:{n:'Spielabsage',head:'Abgesagt',f:['note']}};
+ absage:{n:'Spielabsage',head:'Abgesagt',f:['note']},
+ ergebnisse:{n:'Ergebnisse',head:'Ergebnisse',f:[],lg:1},
+ tabelle:{n:'Tabelle',head:'Tabelle',f:[],lg:1}}; // lg: gehört zur Liga, nicht zu einem Spiel
 
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 /* ---------- Farben ---------- */
@@ -57,8 +59,8 @@ const capR={};let g,W=1080,H,P,ST,D,C;
 const FONTS={wucht:['Wuchtig','400','Anton'],schmal:['Schmal','800','Barlow Condensed'],modern:['Modern','900','Inter'],kraft:['Kräftig','400','Alfa Slab One'],sport:['Sportlich','400','Russo One'],college:['College','400','Graduate'],elegant:['Elegant','italic 400','DM Serif Display'],hand:['Handschrift','400','Caveat Brush']};
 let TY=null;
 const isHead=f=>f===ST.h||f===PF||f===BI,plain=f=>[f[0].replace('italic ',''),f[1]];
-const headFont=(st,tpl)=>STYLES[st].neu&&st!=='poster'?st==='diagonal'?BI:PF:STYLES[st].h;
-function tyNow(ty,st,tpl){ty=ty||{};const neu=STYLES[st].neu,d=st==='diagonal',b=FONTS[ty.f]?FONTS[ty.f][1]:headFont(st)[0];return{k:ty.k==null?/italic/.test(b):ty.k,u:ty.u==null?d&&tpl!=='wechsel':ty.u,g:ty.g==null?!neu||d||st==='poster':ty.g,s:!!ty.s}}
+const headFont=(st,tpl)=>stOf(st).neu&&st!=='poster'?st==='diagonal'?BI:PF:stOf(st).h;
+function tyNow(ty,st,tpl){ty=ty||{};const neu=stOf(st).neu,d=st==='diagonal',b=FONTS[ty.f]?FONTS[ty.f][1]:headFont(st)[0];return{k:ty.k==null?/italic/.test(b):ty.k,u:ty.u==null?d&&tpl!=='wechsel':ty.u,g:ty.g==null?!neu||d||st==='poster':ty.g,s:!!ty.s}}
 const fm=f=>{if(!TY)return f;if(isHead(f)){const b=TY.f||f;return TY.k==null?b:[(TY.k?'italic ':'')+plain(b)[0],b[1]]}return TY.f&&f===BC?plain(TY.f):f};
 const headUp=(s,def)=>(TY&&TY.g!=null?TY.g:def)?up(s):String(s??'');
 const font=(f,s)=>{f=fm(f);return`${f[0]} ${s}px "${f[1]}",sans-serif`};
@@ -169,9 +171,9 @@ function list(x,y,w,h){const n=D.lineup.length||11,two=h/n<44,per=two?Math.ceil(
   if(D.style==='kurve'&&i%2===0)box(cx,cy+2,cw,rh-4,0,alpha(P.bg,.55));
   txt(p.no,cx+44,cy+(rh-cap)/2,cap,70,{nh:1,f:ST.h,col:D.style==='kurve'?P.fg:P.ac,al:'center'});txt(p.name,cx+104,cy+(rh-cap*.9)/2,cap*.9,cw-120);
   if(D.style!=='kurve'){g.fillStyle=alpha(P.fg,.2);g.fillRect(cx,cy+rh-2,cw,2)}})}
-function draw(ctx,d){const t=d.ty;TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:null;try{drawAll(ctx,d)}finally{TY=null}}
+function draw(ctx,d){const t=d.ty;TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:null;try{drawAll(ctx,d)}finally{TY=null}drawSpons(d)}
 function drawAll(ctx,d){
- g=ctx;D=d;ST=STYLES[d.style];P=TY&&TY.c2?{...d.way,fg:TY.c2}:d.way;H=FORMATS[d.fmt].h;const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
+ g=ctx;D=d;ST=stOf(d.tsty||d.style);P=TY&&TY.c2?{...d.way,fg:TY.c2}:d.way;H=FORMATS[d.fmt].h-sponH(d);if(d.tsty){g.save();drawTable();g.restore();return}const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
  if(D.subs){g.save();drawSub();g.restore();return}
  if(ST.neu){g.save();s==='poster'&&(D.shape!=='lineup'||D.view==='liste')?drawPoster():drawNew();g.restore();return}
  g.save();bg();
