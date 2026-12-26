@@ -164,11 +164,11 @@ function glyphs(){ // Schriften und Sonderzeichen in Namen nachladen, eigene Sch
  const l=[...FT,...own].map(f=>{const k=f.join(),t=all.filter(c=>!(seen[k]||'').includes(c)).join('');seen[k]=(seen[k]||'')+t;return t&&document.fonts.load(font(f,40),t).catch(()=>{})}).filter(Boolean);
  if(l.length)Promise.all(l).then(()=>{for(const k in capR)delete capR[k];paint()})}
 function paint(){glyphs();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
- const l=$('#logo').getContext('2d');l.clearRect(0,0,162,162);g=l;P={bg:look==='club'?S.club.c[0]:SURF[look],fg:'#fff',ac:'#fff'};crest(team(S.club),81,81,158);
+ const l=$('#logo').getContext('2d');l.clearRect(0,0,162,162);g=l;P={bg:tone==='color'?appCols()[0]:SURF[tone],fg:'#fff',ac:'#fff'};crest(team(S.club),81,81,158);
  const v=$('#view');if(v)render(v,S.ui,1080);
  clearTimeout(tt);tt=setTimeout(()=>{document.querySelectorAll('[data-th]').forEach(c=>{if(c.getClientRects().length){const o=JSON.parse(c.dataset.th);render(c,{...(o.tpl&&!o.pid?uiOf(o.tpl):S.ui),...o},+c.dataset.w||260)}});document.querySelectorAll('[data-bgth]').forEach(c=>{const i=c.dataset.bgth,im=MOTIFS[i]?motif(i):img(S.bgs.find(b=>b.id===i)?.src);if(im){const w=ways(S.club.c);g=c.getContext('2d');P=w[S.ui.way]||w[0];D={bg:{...bgSet(i),img:im}};bgIn(0,0,180,240)}});const soft=getComputedStyle(document.documentElement).getPropertyValue('--soft').trim();document.querySelectorAll('[data-cr]').forEach(c=>{const k=c.dataset.cr,t=k==='club'?S.club:k==='opp'?S.match.opp:tm(k);if(!t)return;g=c.getContext('2d');g.clearRect(0,0,132,132);P={bg:c.dataset.on?S.club.c[0]:soft,fg:'#fff',ac:'#fff'};crest(team(t),66,66,126)});
   document.querySelectorAll('[data-sh]').forEach(c=>{const p=P_(c.dataset.sh);if(!p)return;g=c.getContext('2d');g.clearRect(0,0,240,272);D={club:{c:S.club.c}};shirt(120,4,232,p.no,last(p.name),soft)});
-  const he=$('#herobg');if(he){g=he.getContext('2d');const c=S.club.c[0];P={bg:c,glow:c};D={bg:{img:motif('stadion'),x:.5,y:.25,z:1,tint:.8}};bgIn(0,0,900,640);const q=g.createLinearGradient(0,0,0,640);q.addColorStop(0,alpha(c,1));q.addColorStop(.35,alpha(c,.5));q.addColorStop(1,alpha(c,.62));g.fillStyle=q;g.fillRect(0,0,900,640)}},v?60:0)})}
+  const he=$('#herobg');if(he){g=he.getContext('2d');const c=appCols()[0];P={bg:c,glow:c};D={bg:{img:motif('stadion'),x:.5,y:.25,z:1,tint:.8}};bgIn(0,0,900,640);const q=g.createLinearGradient(0,0,0,640);q.addColorStop(0,alpha(c,1));q.addColorStop(.35,alpha(c,.5));q.addColorStop(1,alpha(c,.62));g.fillStyle=q;g.fillRect(0,0,900,640)}},v?60:0)})}
 
 /* ---------- Bildschirm „Frei gestalten“ ---------- */
 // S.ui.fx[Vorlage]={m:{'Stil|Format':{Teil:Änderung}},ex:[eigene Texte und Bilder]}. Die Lage gilt je Stil und Format, weil jeder Stil anders aufgebaut ist.
@@ -281,16 +281,21 @@ const IC={zufall:'M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012
  inhalt:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',schrift:'M5 6V4h14v2M12 4v16M9 20h6',plus:'M12 5v14M5 12h14',check:'M5 13l4 4L19 7',stil:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',farbe:'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z',foto:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9h.01',format:'M7 3h10v18H7z',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 /* Aussehen der App: gilt für das Gerät, nicht für den Verein */
-const LOOKS={dark:'Dunkel',club:'Vereinsfarbe',light:'Hell'},SURF={dark:'#17181b',club:'#ffffff',light:'#ffffff'};
-let look=document.documentElement.dataset.look;if(!LOOKS[look])look='dark';
+// Design (Aufbau) und Farbe sind getrennt wählbar; accent '' = Vereinsfarbe
+const LOOKS={dark:'Bühne',club:'Spieltag',light:'Kacheln'},TONES={dark:'Dunkel',light:'Hell',color:'Farbig'},SURF={dark:'#17181b',light:'#ffffff',color:'#ffffff'};
+const ACCENTS=['#1f6feb','#c8102e','#12994f','#f2b705','#ec6608','#e6007e','#6a1b9a','#111111'];
+let look=document.documentElement.dataset.look,tone=document.documentElement.dataset.tone,accent='';if(!LOOKS[look])look='dark';if(!TONES[tone])tone='dark';
+try{const a=localStorage.getItem('accent');if(/^#[0-9a-f]{6}$/i.test(a||''))accent=a}catch(e){}
+const appCols=()=>accent?[accent,'#ffffff']:S.club.c;
+const keepLook=()=>{try{localStorage.setItem('look',look);localStorage.setItem('tone',tone);localStorage.setItem('accent',accent)}catch(e){}ui()};
 function dress(){
- const R=document.documentElement,cs=S.club.c,c=cs[0],main=cs.find(x=>lum(x)<.8&&lum(x)>.012),sf=SURF[look];
+ const R=document.documentElement,cs=appCols(),c=cs[0],main=cs.find(x=>lum(x)<.8&&lum(x)>.012),sf=SURF[tone];
  const lift=(a,to,min)=>{for(let t=0;t<1;t+=.08){const m=mix(a,to,t);if(con(m,sf)>=min)return m}return to};
- const acc=look==='light'?'#0f1114':look==='dark'?(main?lift(main,'#ffffff',3):'#ffffff'):cs.find(x=>con(x,sf)>=1.2)||'#12161c';
- const v={club:c,onclub:best(c,[cs[1]||'#ffffff'],4.5),acc,onacc:look==='light'?'#ffffff':best(acc,[...cs,'#ffffff'],4.5),act:look==='dark'?'#ffffff':look==='light'?'#0f1114':lift(main||c,'#12161c',4.5),tint:mix(main||'#8a9099','#ffffff',.8)};
- R.dataset.look=look;for(const k in v)R.style.setProperty('--'+k,v[k]);
- if(look==='club')R.style.setProperty('--soft',mix(main||'#8a9099','#ffffff',.9));else R.style.removeProperty('--soft');
- $('meta[name=theme-color]').content=look==='club'?c:sf}
+ const acc=tone==='light'?(main?lift(main,'#0f1114',4.5):'#0f1114'):tone==='dark'?(main?lift(main,'#ffffff',3):'#ffffff'):cs.find(x=>con(x,sf)>=1.2)||'#12161c';
+ const v={club:c,onclub:best(c,[cs[1]||'#ffffff'],4.5),acc,onacc:tone==='light'?'#ffffff':best(acc,[...cs,'#ffffff'],4.5),act:tone==='dark'?'#ffffff':tone==='light'?'#0f1114':lift(main||c,'#12161c',4.5),tint:mix(main||'#8a9099',sf,tone==='dark'?.72:.8)};
+ if(accent)v.act=acc;R.setAttribute('data-own',accent?'1':'0');R.dataset.look=look;R.dataset.tone=tone;for(const k in v)R.style.setProperty('--'+k,v[k]);
+ if(tone==='color')R.style.setProperty('--soft',mix(main||'#8a9099','#ffffff',.9));else R.style.removeProperty('--soft');
+ $('meta[name=theme-color]').content=tone==='color'?c:sf}
 let navHtml='';
 function shell(){
  dress();const setup=S.ui.tab==='setup',m=S.match;document.body.dataset.tab=S.ui.tab;
@@ -298,11 +303,14 @@ function shell(){
  $('#nav').hidden=setup;const nv=Object.entries(TABS).map(([k,v])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.ui.tab===k}">${ico(k)}${tr(v)}</button>`).join('');if(nv!==navHtml)$('#nav').innerHTML=navHtml=nv; // sonst geht ein Tipp auf den Reiter verloren, während ein Feld verlassen wird
  $('#gear').hidden=setup;$('#gear').setAttribute('aria-label',tr('Einstellungen'));$('#gear').setAttribute('aria-pressed',S.ui.tab==='settings');
  $('#lang').hidden=!setup;$('#lang').textContent=LANG==='de'?'EN':'DE';$('#lang').setAttribute('aria-label',LANG==='de'?'Switch to English':'Auf Deutsch umstellen')}
-// Kleine Abbilder der drei Designs: [oben, links, Breite, Höhe, Farbe] in Prozent
-const lookPic=k=>{const c=S.club.c[0],on=best(c,[S.club.c[1]||'#ffffff'],3),t=mix(S.club.c.find(x=>lum(x)<.8&&lum(x)>.012)||'#8a9099','#ffffff',.8);
- const L={dark:[[8,10,80,9,'#33363d'],[24,20,60,48,c],[24,-34,48,48,mix(c,'#17181b',.55)],[24,86,48,48,mix(c,'#17181b',.55)],[78,20,34,7,'#ffffff']],club:[[0,0,100,40,c],[13,16,20,14,on],[13,64,20,14,on],[48,10,24,32,c],[48,39,24,32,c],[48,68,24,32,c]],light:[[8,10,58,8,'#0f1114'],[22,10,38,28,t],[22,52,38,28,'#e3e6e9'],[54,10,38,28,c],[54,52,38,28,t]]}[k];
- return`<span style="background:${SURF[k]}">${[...L,[90,10,80,2.5,k==='dark'?'#4a4d55':'#c3c7cc']].map(([y,x,w,h,f])=>`<i style="top:${y}%;left:${x}%;width:${w}%;height:${h}%;background:${f}"></i>`).join('')}</span>`};
-const lookUI=()=>`<div class="looks">${Object.entries(LOOKS).map(([k,v])=>`<button class="look" data-a="look" data-v="${k}" aria-pressed="${look===k}">${lookPic(k)}${v}</button>`).join('')}</div>`;
+// Kleine Abbilder der drei Designs: [oben, links, Breite, Höhe, Farbe] in Prozent, in der gewählten Farbe
+const lookPic=k=>{const cs=appCols(),c=cs[0],dk=tone==='dark',bg=SURF[tone],soft=dk?'#33363d':'#e3e6e9',ink=dk?'#ffffff':'#0f1114',on=best(c,[cs[1]||'#ffffff'],3),t=mix(cs.find(x=>lum(x)<.8&&lum(x)>.012)||'#8a9099',bg,dk?.72:.8);
+ const L={dark:[[8,10,80,9,soft],[24,20,60,48,c],[24,-34,48,48,mix(c,bg,.55)],[24,86,48,48,mix(c,bg,.55)],[78,20,34,7,ink]],club:[[0,0,100,40,c],[13,16,20,14,on],[13,64,20,14,on],[48,10,24,32,c],[48,39,24,32,c],[48,68,24,32,c]],light:[[8,10,58,8,ink],[22,10,38,28,t],[22,52,38,28,soft],[54,10,38,28,c],[54,52,38,28,t]]}[k];
+ return`<span style="background:${bg}">${[...L,...(tone==='color'&&k!=='club'?[[0,0,100,6,c]]:[]),[90,10,80,2.5,dk?'#4a4d55':'#c3c7cc']].map(([y,x,w,h,f])=>`<i style="top:${y}%;left:${x}%;width:${w}%;height:${h}%;background:${f}"></i>`).join('')}</span>`};
+const tonePic=k=>`<i class="tp_" style="background:${SURF[k]}">${k==='color'?`<i style="background:${esc(appCols()[0])}"></i>`:''}</i>`;
+const lookUI=()=>`<h3>Design</h3><div class="looks">${Object.entries(LOOKS).map(([k,v])=>`<button class="look" data-a="look" data-v="${k}" aria-pressed="${look===k}">${lookPic(k)}${v}</button>`).join('')}</div>
+ <h3>Hintergrund</h3><div class="sug">${Object.entries(TONES).map(([k,v])=>`<button class="chip" data-a="tone" data-v="${k}" aria-pressed="${tone===k}">${tonePic(k)}${v}</button>`).join('')}</div>
+ <h3>Farbe der App</h3><div class="sug sw"><button class="chip" data-a="accent" data-v="" aria-pressed="${!accent}">Vereinsfarbe</button>${ACCENTS.map(x=>`<button class="dot" style="background:${x}" data-a="accent" data-v="${x}" aria-label="Farbe ${x}" aria-pressed="${accent===x}"></button>`).join('')}<label class="up" for="accown">Eigene Farbe<input type="color" id="accown" data-accent value="${esc(accent||S.club.c[0])}"></label></div>`;
 const GROUPS={vor:['Vor dem Spiel','Vorher',['spieltag','aufstellung','anpfiff','absage']],live:['Während des Spiels','Live',['tor','wechsel','karte','halbzeit']],nach:['Nach dem Spiel','Danach',['endstand','motm','ergebnisse','tabelle']],team:['Rund ums Team','Team',['neu','geburtstag']]};
 let seg='vor',tool='inhalt';
 const TOOLS={inhalt:'Inhalt',text:'Text',stil:'Stil',farbe:'Farbe',schrift:'Schrift',foto:'Foto',format:'Format'};
@@ -515,7 +523,7 @@ club(){return`<div class="two"><section><h2>Dein Verein</h2><p class="mute">Tipp
 settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}<p class="mute">Deine Grafiken bleiben gleich, nur die App sieht anders aus.</p><h2 style="margin-top:28px">Sprache</h2><div class="row">${[['de','Deutsch'],['en','English']].map(([k,v])=>`<button class="chip" data-a="setlang" data-v="${k}" aria-pressed="${LANG===k}">${v}</button>`).join('')}</div></section>
  <section><h2>Daten</h2><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
 let shown='';
-function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+seg+mview+lview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
+function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+tone+accent+seg+mview+lview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
  if(same){document.querySelectorAll(Q).forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('#pan'))$('#pan').scrollTop=ps||0}
  else if(S.ui.tab==='make')document.querySelectorAll('.pan [aria-pressed=true]').forEach(e=>{const q=e.closest('.strip');if(q&&e.offsetParent)q.scrollLeft=e.offsetLeft-q.offsetLeft-q.clientWidth/2+e.offsetWidth/2});
  if(f)document.getElementById(f)?.focus({preventScroll:true});paint()}
@@ -578,7 +586,9 @@ const ACT={
 scx(){if(sc&&sc.prev){sc=sc.prev;scEnd();return scUI()}scClose()},
 scdel(i){const x=sc.rows.find(r=>String(r.id)===i);if(x)sc.gone.push(x.raw);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(sc.own===i)sc.own='';if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
 scok(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner ist.');const e=$('#scown');e.scrollIntoView({block:'center'});return e.focus()}scPut()},
-look(v){look=v;try{localStorage.setItem('look',v)}catch(e){}ui()},
+look(v){look=v;keepLook()},
+tone(v){tone=v;keepLook()},
+accent(v){accent=v;keepLook()},
 setlang(v){if(v!==LANG)ACT.lang()},
 seg(v){seg=v;ui()},
 tool(v){tool=v;ui()},
@@ -712,6 +722,7 @@ const set=(e)=>{const t=e.target,d=t.dataset;
  if(d.cap){capE[capNow().body]=t.value;return}
  if(d.tags!=null){const o=capNow().tags;S.tags=t.value;const n=capNow();if(capE[n.body]!=null)capE[n.body]=capE[n.body].includes(o)?capE[n.body].replace(o,()=>n.tags):capE[n.body]+'\n\n'+n.tags;$('#cap').value=capFull();return save()}
  if(d.sc){if(d.sc==='own'||d.sc==='title')sc[d.sc]=t.value;else{const r=sc.rows.find(r=>'n'+r.id===d.sc);r.name=t.value;const e=[...$('#scown').options].find(q=>q.value===String(r.id));if(e)e.textContent=t.value}return}
+ if(d.accent!==undefined){if(e.type==='change'){accent=t.value;keepLook()}return}
  if(d.free)return frSet(t,e.type);
  if(d.man){man.size=+t.value;return}
  if(d.cut)return cutSet(d.cut,+t.value);
