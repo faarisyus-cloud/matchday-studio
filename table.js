@@ -9,7 +9,7 @@ const ZONE=['#12994f','#d42a37'];
 const onBg=(b,f)=>{const o=P;P={...P,bg:b};f();P=o};
 const signed=n=>n>0?'+'+n:n<0?'−'+-n:'0';
 // Spalten von rechts nach links; schmale Flächen bekommen nur Spiele, Differenz, Punkte
-function tCols(w){return w>=860?[['Pkt',r=>r.p,1.25],['Diff',r=>signed(r.t-r.g),1.3],['N',r=>r.n,.85],['U',r=>r.u,.85],['S',r=>r.s,.85],['Sp',r=>r.sp,1]]:[['Pkt',r=>r.p,1.2],['Diff',r=>signed(r.t-r.g),1.25],['Sp',r=>r.sp,1]]}
+function tCols(w){return w>=860&&!(D.rows||[]).some(r=>r.r)?[['Pkt',r=>r.p,1.25],['Diff',r=>signed(r.t-r.g),1.3],['N',r=>r.n,.85],['U',r=>r.u,.85],['S',r=>r.s,.85],['Sp',r=>r.sp,1]]:[['Pkt',r=>r.p,1.2],['Diff',r=>signed(r.t-r.g),1.25],['Sp',r=>r.sp,1]]}
 const tCap=h=>Math.min(40,h<62?h*.52:h*.42),tCw=(w,cap)=>Math.min(cap*2.5,w*.092);
 // Alle Namen einer Liste gleich groß, nur sehr lange dürfen darunter liegen
 const evenCap=(names,cap,max)=>Math.max(cap*.7,Math.min(...names.map(n=>fit(n,cap,max,BC))));
