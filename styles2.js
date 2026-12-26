@@ -2,7 +2,7 @@
 const BC=['800','Barlow Condensed'],BM=['600','Barlow Condensed'],PF=['italic 400','DM Serif Display'],BI=['italic 800','Barlow Condensed'];
 const ROMAN={11:'XI',9:'IX',7:'VII'};
 function wrap(s,cap,max,f,n){g.font=font(f,cap/ratio(f));const out=[];let l='';for(const w of String(s).split(' ')){const t=l?l+' '+w:w;if(l&&g.measureText(t).width>max){out.push(l);l=w}else l=t}if(l)out.push(l);if(out.length>n){out.length=n;out[n-1]=out[n-1].replace(/,?$/,' …')}return out}
-function stack(items,x,y,max,al){for(const i of items){if(i.draw)i.draw(y);else if(i.out){const h=fit(i.s,i.cap,max,i.f);g.font=font(i.f,h/ratio(i.f));g.textAlign=al;g.lineJoin='round';g.lineWidth=Math.max(3,h*.05);g.strokeStyle=i.col;g.strokeText(i.s,x,y+(i.cap+h)/2)}else txt(i.s,x,y,i.cap,max,{f:i.f,col:i.col,al});y+=i.cap+i.gap}return y}
+function stack(items,x,y,max,al){for(const i of items){if(i.draw)i.draw(y);else txt(i.s,x,y,i.cap,max,{f:i.f,col:i.col,al,out:i.out});y+=i.cap+i.gap}return y}
 const high=l=>l.reduce((a,i)=>a+i.cap+i.gap,0);
 function grad(x0,y0,x1,y1,x,y,w,h,col,stops=[[0,1],[1,0]]){const q=g.createLinearGradient(x0,y0,x1,y1);stops.forEach(([p,a])=>q.addColorStop(p,alpha(col,a)));g.fillStyle=q;g.fillRect(x,y,w,h)}
 function person(p,x,y,w,h,back){if(p&&p.none)return; // Foto füllt die Fläche, Freigestellte stehen unten auf, sonst Trikot
@@ -15,6 +15,8 @@ function crests(x,y,s,al,back){const old=P;P={...P,bg:back};const l=[D.home,D.aw
 function mini(x,w,h,al,tc,ac,back){return{cap:h,gap:0,draw(y){const old=P;P={...P,bg:back};const s=h,sc=D.bar,mw=Math.min(w-2*s-30,190),tot=2*s+mw+30,x0=al==='center'?x-tot/2:x;crest(D.home,x0+s/2,y+h/2,s);crest(D.away,x0+tot-s/2,y+h/2,s);txt(sc,x0+tot/2,y+h*.2,h*.6,mw,{f:BC,col:tc,al:'center'});P=old}}}
 function wide(x,w,h,tc,ac,back){return{cap:h,gap:0,draw(y){const old=P;P={...P,bg:back};g.fillStyle=ac;g.fillRect(x,y,w,4);const s=h*.62,cy=y+h/2+4;
  crest(D.home,x+s/2,cy,s);crest(D.away,x+w-s/2,cy,s);const mw=190,nw=w/2-mw/2-s-26;txt(up(D.home.n),x+s+18,cy-14,28,nw,{f:BC,col:tc});txt(up(D.away.n),x+w-s-18,cy-14,28,nw,{f:BC,col:tc,al:'right'});txt(D.bar,x+w/2,cy-27,54,mw,{f:BC,col:tc,al:'center'});P=old}}}
+// Helle Tafel im Stil Panel: gewählte Farben nur, wenn man sie dort noch lesen kann
+function light1(hue,base){if(TY&&TY.c1&&con(TY.c1,base)<1.5)TY.c1='';return TY&&TY.c2&&con(TY.c2,base)>=1.5?TY.c2:mix(hue,'#0a0d14',.78)}
 function drawNew(){
  const s=D.style,story=D.fmt==='story',sq=D.fmt==='quad',line=D.shape==='lineup',light=lum(P.bg)>.35;
  const top=story?150:60,bot=H-(story?170:56),k=story?1.18:sq?.86:1;
@@ -27,7 +29,7 @@ function drawNew(){
  if(s==='panel'){
   const py=story?170:66,ph=H-2*py,pw=full?W-108:W*.5;
   g.fillStyle=light?PH:mix(base,'#ffffff',.14);g.fillRect(0,0,W,H);g.strokeStyle=alpha('#ffffff',.22);g.lineWidth=2;for(let j=-H;j<W;j+=62){g.beginPath();g.moveTo(j,H);g.lineTo(j+H*.4,0);g.stroke()}
-  const hue=light&&con(P.glow,base)<1.3?base:P.glow;base=mix(hue,'#ffffff',.91);tc=mix(hue,'#0a0d14',.78);
+  const hue=light&&con(P.glow,base)<1.3?base:P.glow;base=mix(hue,'#ffffff',.91);tc=light1(hue,base);
   ac=[...D.club.c,mix(hue,'#000000',.45)].find(c=>con(c,base)>=4)||tc;
   g.fillStyle=PH;g.fillRect(54,py,W-108,ph);fr=[54+pw,py,W-108-pw,ph,ph,PH];
   if(D.bg){if(full)bgIn(0,0,W,H);else{g.save();bgIn(54+pw-31,py,W-108-pw+31,ph);g.restore()}}
@@ -38,13 +40,13 @@ function drawNew(){
  const pTop=py=>py;let ty=top,by=bot;
  if(s==='panel'){ty=(story?170:66)+(sq?44:60);by=H-(story?170:66)-(sq?40:56)}
  // Texte
- const lab=D.lab,big=D.big,lc=(s==='diagonal'?40:s==='verlauf'?34:44)*k,bc=(line?(sq?104:130):D.shape==='score'?(sq?170:230):sq?130:story?210:170)*k;
+ const lab=D.lab,big=headUp(D.big,s==='diagonal'),lc=(s==='diagonal'?40:s==='verlauf'?34:44)*k,bc=(line?(sq?104:130):D.shape==='score'?(sq?170:230):sq?130:story?210:170)*k;
  const col=s==='diagonal'?W*.43:s!=='panel'&&!line?W*.385:cw;
  const A=[];
  if(s!=='panel')A.push({cap:(sq?76:92)*(story?1.15:1),gap:(sq?30:44)*k,draw:y=>crests(X,y,(sq?76:92)*(story?1.15:1),al,base)});
  A.push({s:s==='verlauf'?lab:up(lab),cap:lc,gap:(s==='schatten'?22:26)*k,f:s==='verlauf'?BM:BC,col:tc});
  if(s==='schatten')A.push({cap:9,gap:34*k,draw:y=>{g.fillStyle=ac;g.fillRect(X,y,130,9)}});
- A.push({s:s==='diagonal'?up(big):big,cap:Math.min(bc,fit(s==='diagonal'?up(big):big,bc,col,s==='diagonal'?BI:PF)),gap:34*k,f:s==='diagonal'?BI:PF,col:s==='diagonal'?best(base,[ac,mix(ac,'#ffffff',.4),mix(ac,'#ffffff',.6),tc],5.5):s==='schatten'&&!light?mix(ac,'#ffffff',.72):tc,out:s==='diagonal'});
+ A.push({s:big,cap:Math.min(bc,fit(big,bc,col,s==='diagonal'?BI:PF)),gap:34*k,f:s==='diagonal'?BI:PF,col:s==='diagonal'?best(base,[ac,mix(ac,'#ffffff',.4),mix(ac,'#ffffff',.6),tc],5.5):s==='schatten'&&!light?mix(ac,'#ffffff',.72):tc,out:s==='diagonal'});
  if(D.card)A.push({cap:(sq?92:130)*k,gap:20*k,draw(y){const z=(sq?92:130)*k,kx=al==='center'?X-z*.36:X+10;g.save();g.translate(kx,y);g.rotate(.1);box(-4,-4,z*.72+8,z+8,13,alpha(tc,.55));box(0,0,z*.72,z,10,D.card);g.restore()}});
  if(D.s2)A.push({s:D.s2,cap:30*k,gap:30*k,f:BC,col:tc});
  const duo=!line&&(s==='panel'||s==='diagonal')&&(D.names||[]).length===2; // Partien: Wappen groß in die Spalte

@@ -52,13 +52,26 @@ function ways(c){
 
 /* ---------- Text: alles über Versalhöhe ---------- */
 const capR={};let g,W=1080,H,P,ST,D,C;
-const font=(f,s)=>`${f[0]} ${s}px "${f[1]}",sans-serif`;
-function ratio(f){const k=f.join();if(capR[k])return capR[k];g.font=font(f,200);return capR[k]=g.measureText('H').actualBoundingBoxAscent/200}
+// Eigene Schrift je Bild: f Schriftart, k kursiv, u Umriss, s Schatten, g Großbuchstaben, c1 Farbe der Überschrift, c2 Farbe der übrigen Texte
+const FONTS={wucht:['Wuchtig','400','Anton'],schmal:['Schmal','800','Barlow Condensed'],modern:['Modern','900','Inter'],kraft:['Kräftig','400','Alfa Slab One'],sport:['Sportlich','400','Russo One'],college:['College','400','Graduate'],elegant:['Elegant','italic 400','DM Serif Display'],hand:['Handschrift','400','Caveat Brush']};
+let TY=null;
+const isHead=f=>f===ST.h||f===PF||f===BI,plain=f=>[f[0].replace('italic ',''),f[1]];
+const headFont=(st,tpl)=>STYLES[st].neu?st==='diagonal'?BI:PF:STYLES[st].h;
+function tyNow(ty,st,tpl){ty=ty||{};const neu=STYLES[st].neu,d=st==='diagonal',b=FONTS[ty.f]?FONTS[ty.f][1]:headFont(st)[0];return{k:ty.k==null?/italic/.test(b):ty.k,u:ty.u==null?d&&tpl!=='wechsel':ty.u,g:ty.g==null?!neu||d:ty.g,s:!!ty.s}}
+const fm=f=>{if(!TY)return f;if(isHead(f)){const b=TY.f||f;return TY.k==null?b:[(TY.k?'italic ':'')+plain(b)[0],b[1]]}return TY.f&&f===BC?plain(TY.f):f};
+const headUp=(s,def)=>(TY&&TY.g!=null?TY.g:def)?up(s):String(s??'');
+const font=(f,s)=>{f=fm(f);return`${f[0]} ${s}px "${f[1]}",sans-serif`};
+function ratio(f){const k=fm(f).join();if(capR[k])return capR[k];g.font=font(f,200);return capR[k]=g.measureText('H').actualBoundingBoxAscent/200}
 const up=s=>String(s??'').toLocaleUpperCase('de');
 function fit(s,cap,max,f){const z=cap/ratio(f);g.font=font(f,z);const w=g.measureText(s).width;return w>max?cap*max/w:cap}
-function txt(s,x,y,cap,max,{f=ST.t,col=P.fg,al='left',top}={}){ // zentriert vertikal im Feld y..y+cap
- s=String(s??'');if(!s)return 0;const h=fit(s,cap,max,f);g.font=font(f,h/ratio(f));g.fillStyle=col;g.textAlign=al;g.textBaseline='alphabetic';
- g.fillText(s,x,y+(top?h:(cap+h)/2));return h}
+function txt(s,x,y,cap,max,{f=ST.t,col=P.fg,al='left',top,out,nh,on}={}){ // zentriert vertikal im Feld y..y+cap; nh: Überschriftschrift, aber kein Titel
+ s=String(s??'');if(!s)return 0;let big=false,sh=false;
+ if(TY&&!/^rgba/.test(col)){big=!nh&&isHead(f);sh=TY.s&&(big||nh||f===BC);if(big){if(TY.c1&&(!on||con(TY.c1,on)>=1.5))col=TY.c1;if(TY.u!=null)out=TY.u}}
+ if(nh)f=TY&&TY.f?plain(TY.f):[...f];
+ const h=fit(s,cap,max,f),b=y+(top?h:(cap+h)/2);g.font=font(f,h/ratio(f));g.fillStyle=col;g.textAlign=al;g.textBaseline='alphabetic';
+ if(sh){g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=h*.22;g.shadowOffsetY=h*.05}
+ if(out){g.lineJoin='round';g.lineWidth=Math.max(3,h*.05);g.strokeStyle=col;g.strokeText(s,x,b)}else g.fillText(s,x,b);
+ if(sh)g.restore();return h}
 const box=(x,y,w,h,r,col)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=col;g.fill()};
 const poly=(p,col)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(col){g.fillStyle=col;g.fill()}};
 
@@ -116,7 +129,7 @@ function bar(y,h,mid){ // Heim | Mitte | Gast
  const pad=s==='clean'?6:36,mw=200;
  [[D.home,x+pad+t/2,'left',1],[D.away,x+w-pad-t/2,'right',-1]].forEach(([tm,cx,al,d])=>{crest(tm,cx,y+h/2,t);txt(tm.n,cx+d*(t/2+18),y+h/2-14,28,w/2-mw/2-t-pad-30,{al,col})});
  const inv=s==='licht'||s==='schal';if(inv)box(W/2-mw/2+10,y+(s==='licht'?-8:12),mw-20,h+(s==='licht'?16:-24),s==='schal'?h/2:10,P.ac);
- txt(mid,W/2,y+h/2-25,50,mw-50,{f:ST.h,al:'center',col:inv?P.on:s==='kurve'?P.on:P.ac})}
+ txt(mid,W/2,y+h/2-25,50,mw-50,{nh:1,f:ST.h,al:'center',col:inv?P.on:s==='kurve'?P.on:P.ac})}
 
 /* ---------- Hintergründe ---------- */
 function bg(){
@@ -153,10 +166,11 @@ function pitch(x,y,w,h){
 function list(x,y,w,h){const n=D.lineup.length||11,two=h/n<44,per=two?Math.ceil(n/2):n,rh=h/per,cw=two?w/2-20:w,cap=Math.min(40,rh*.46);
  D.lineup.forEach((p,i)=>{if(!p)return;const cx=x+(two&&i>=per?w/2+20:0),cy=y+(i%per)*rh;
   if(D.style==='kurve'&&i%2===0)box(cx,cy+2,cw,rh-4,0,alpha(P.bg,.55));
-  txt(p.no,cx+44,cy+(rh-cap)/2,cap,70,{f:ST.h,col:D.style==='kurve'?P.fg:P.ac,al:'center'});txt(p.name,cx+104,cy+(rh-cap*.9)/2,cap*.9,cw-120);
+  txt(p.no,cx+44,cy+(rh-cap)/2,cap,70,{nh:1,f:ST.h,col:D.style==='kurve'?P.fg:P.ac,al:'center'});txt(p.name,cx+104,cy+(rh-cap*.9)/2,cap*.9,cw-120);
   if(D.style!=='kurve'){g.fillStyle=alpha(P.fg,.2);g.fillRect(cx,cy+rh-2,cw,2)}})}
-function draw(ctx,d){
- g=ctx;D=d;ST=STYLES[d.style];P=d.way;H=FORMATS[d.fmt].h;const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
+function draw(ctx,d){const t=d.ty;TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:null;try{drawAll(ctx,d)}finally{TY=null}}
+function drawAll(ctx,d){
+ g=ctx;D=d;ST=STYLES[d.style];P=TY&&TY.c2?{...d.way,fg:TY.c2}:d.way;H=FORMATS[d.fmt].h;const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
  if(D.subs){g.save();drawSub();g.restore();return}
  if(ST.neu){g.save();drawNew();g.restore();return}
  g.save();bg();
@@ -167,7 +181,7 @@ function draw(ctx,d){
  let y=top+hs+(sq?30:46),end=bot,drawBar;
  // Fuß
  if(D.bar){const h=sq?104:124;drawBar=()=>bar(bot-h,h,D.bar);end-=h+(sq?26:40)}
- const X=mid?W/2:M,al=mid?'center':'left',HD=up(D.head);
+ const X=mid?W/2:M,al=mid?'center':'left',HD=headUp(D.head,true);
  const side=sq&&D.shape==='player';
  const cw=side?W*.5-M:W-2*M,cx=side?(mid?M+cw/2:M):X;
  const hmax=story?(s==='kurve'?330:250):sq?(D.shape==='player'?150:120):190;
@@ -182,7 +196,7 @@ function draw(ctx,d){
   const nc=sq?58:story?86:70,sc=sq?28:34,nb=(D.name?nc+34:0)+(D.sub?sc+(sq?20:34):0);
   if(side){
    const tot=hh+46+nb;let ty=y+Math.max(0,(end-y-tot)/2);headAt(ty);ty+=hh+46;
-   if(D.name){txt(D.name,cx,ty,nc,cw,{f:ST.h,al});ty+=nc+34}if(D.sub)txt(D.sub,cx,ty,sc,cw,{al});
+   if(D.name){txt(D.name,cx,ty,nc,cw,{nh:1,f:ST.h,al});ty+=nc+34}if(D.sub)txt(D.sub,cx,ty,sc,cw,{al});
    const px=M+cw+30,pw=W-M-px;D.photo?photo(D.photo,px,y,pw,end-y):duel(px,y,pw,end-y)
   }else{
    headAt(y);let py=y+hh+(s==='schal'?54:40);const flat=D.photo&&(!D.photo.img||D.photo.cut);
@@ -190,7 +204,7 @@ function draw(ctx,d){
    const ph=end-nb-(s==='schal'?44:26)-py;
    D.photo?photo(D.photo,M,py,W-2*M,ph):duel(M,py,W-2*M,ph);
    let ty=end-nb+(D.sub?4:0);floor(ty-22);
-   if(D.name){txt(D.name,X,ty,nc,W-2*M,{f:ST.h,al});ty+=nc+34}if(D.sub)txt(D.sub,X,ty,sc,W-2*M,{al})}
+   if(D.name){txt(D.name,X,ty,nc,W-2*M,{nh:1,f:ST.h,al});ty+=nc+34}if(D.sub)txt(D.sub,X,ty,sc,W-2*M,{al})}
   if(D.card){const z=sq?96:150,kx=W-M-z*.9,ky=sq?y+(end-y)*.16:y+hh+70;g.save();g.translate(kx,ky);g.rotate(.14);g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=24;box(0,0,z*.72,z,10,D.card);g.restore()}
  }
  if(D.shape==='score'){
@@ -202,7 +216,7 @@ function draw(ctx,d){
   const c2=s==='kurve'?P.on:P.fg;
   floor(by+scap+28);if(s==='kurve')poly([[M-30,by-28],[W-M+30,by-28],[W-M,by+scap+28],[M-60,by+scap+28]],P.ac);
   crest(D.home,M+ch/2,by+scap/2,ch);crest(D.away,W-M-ch/2,by+scap/2,ch);
-  txt(D.score,W/2,by,scap,bw-2*ch-50,{f:ST.h,al:'center',col:s==='clean'?P.ac:c2});
+  txt(D.score,W/2,by,scap,bw-2*ch-50,{f:ST.h,al:'center',col:s==='clean'?P.ac:c2,on:s==='kurve'?P.ac:''});
   let ty=by+scap+44;txt(D.home.n,M,ty,30,bw/2-30);txt(D.away.n,W-M,ty,30,bw/2-30,{al:'right'});ty+=30+44;
   for(let i=0;i<n;i++)txt(sl[i]+(i===n-1&&sl.length>n?' …':''),W/2,ty+i*lh,lc,bw,{al:'center'});
  }
@@ -211,4 +225,4 @@ function draw(ctx,d){
   D.view==='raster'?raster(M,y,W-2*M,end-y,P.bg,P.fg,P.ac,P.bg2):D.view==='liste'?list(M,y,W-2*M,end-y):pitch(M,y,W-2*M,end-y)}
  drawBar?.();g.restore()}
 const floor=y=>{if(D.style==='kurve')poly([[0,y],[W,y-70],[W,H],[0,H]],P.bg)};
-function duel(x,y,w,h){const s=Math.min(h*.72,w*.4),cy=y+h/2;if(D.style==='kurve'){g.beginPath();g.arc(x+w/2,cy,(w-2*s)*.42,0,7);g.fillStyle=P.bg;g.fill()}crest(D.home,x+s*.5+w*.02,cy,s);crest(D.away,x+w-s*.5-w*.02,cy,s);txt('VS',x+w/2,cy-s*.12,s*.24,w-2*s-20,{f:ST.h,al:'center'})}
+function duel(x,y,w,h){const s=Math.min(h*.72,w*.4),cy=y+h/2;if(D.style==='kurve'){g.beginPath();g.arc(x+w/2,cy,(w-2*s)*.42,0,7);g.fillStyle=P.bg;g.fill()}crest(D.home,x+s*.5+w*.02,cy,s);crest(D.away,x+w-s*.5-w*.02,cy,s);txt('VS',x+w/2,cy-s*.12,s*.24,w-2*s-20,{nh:1,f:ST.h,al:'center'})}

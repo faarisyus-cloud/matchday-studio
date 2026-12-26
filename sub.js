@@ -8,13 +8,13 @@ function drawSub(){
  // Grund
  if(!neu)bg();else{g.fillStyle=base;g.fillRect(0,0,W,H);
   if(s==='panel'){const o=story?90:34,hue=P.glow;g.fillStyle=mix(hue,'#ffffff',.2);g.fillRect(0,0,W,H);g.strokeStyle=alpha('#ffffff',.22);g.lineWidth=2;for(let j=-H;j<W;j+=62){g.beginPath();g.moveTo(j,H);g.lineTo(j+H*.4,0);g.stroke()}
-   base=mix(hue,'#ffffff',.91);tc=mix(hue,'#0a0d14',.78);bgIn(0,0,W,H);g.fillStyle=base;g.fillRect(40,o,W-80,H-2*o);M=80;top=o+(sq?36:56);bot=H-o-(sq?30:46)}}
+   base=mix(hue,'#ffffff',.91);tc=light1(hue,base);bgIn(0,0,W,H);g.fillStyle=base;g.fillRect(40,o,W-80,H-2*o);M=80;top=o+(sq?36:56);bot=H-o-(sq?30:46)}}
  const old=P;P={...P,bg:base,fg:tc,ac:s==='panel'?best(base,D.club.c,4):P.ac};
  // Kopf: Titel, Wappen und Minute
  const hc=(sq?88:120)*(story?1.2:1),cs=hc*1.15;
  crest(D.club,W-M-cs/2,top+hc/2,cs);
  const min=D.min?D.min+(LANG==='de'?'.':'’'):'',mw=min?hc*1.7:0;
- const f=neu&&s!=='diagonal'?PF:ST.h,title=neu&&s!=='diagonal'?D.subHead:up(D.subHead);
+ const f=neu&&s!=='diagonal'?PF:ST.h,title=headUp(D.subHead,!neu||s==='diagonal');
  txt(title,M,top,hc,W-2*M-cs-mw-50,{f,col:tc});
  if(min)txt(min,W-M-cs-26,top+hc*.2,hc*.6,mw,{f:BC,col:tc,al:'right'});
  // Fuß
@@ -47,7 +47,7 @@ function drawSub(){
   g.beginPath();g.arc(tx+bs/2,ty+bs/2,bs/2,0,7);g.fillStyle=col;g.fill();g.lineWidth=5;g.strokeStyle='#fff';g.stroke();arrow(tx+bs/2,ty+bs/2,bs*.62,up_,'#ffffff');
   txt(tr(i?'Geht raus':'Kommt rein'),tx+bs+20,ty+bs*.32,bs*.36,tw-bs-20,{f:BC,col:ink});ty+=bs+h*.09;
   if(p.first){txt(p.first,tx,ty,fc,tw,{f:BM,col:ink});ty+=fc*1.55}
-  txt(nm,tx,ty,nc,tw,{f:nf,col:ink});ty+=nc+h*.06;
+  txt(nm,tx,ty,nc,tw,{f:nf,nh:!neu,col:ink});ty+=nc+h*.06;
   if(p.no)txt(tr('Nummer '+p.no),tx,ty,lc,tw,{f:BM,col:ink});
  });
  if(slant&&wide_){g.beginPath();g.moveTo(0,y0+h+slant/2);g.lineTo(W,y0+h-slant/2);g.lineWidth=8;g.strokeStyle='#fff';g.stroke()}
