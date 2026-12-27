@@ -72,7 +72,7 @@ const GK=['style','way','fmt','pid','pid2','assist','min','card','note','view'];
 const picNow=(u=S.ui)=>{const o={};GK.forEach(k=>o[k]=u[k]);return JSON.parse(JSON.stringify({...o,way:o.way||0,mode:(u.mode||{})[u.tpl],bg:(u.bg||{})[u.tpl],head:u.heads[u.tpl]||'',ty:(u.ty||{})[u.tpl],fx:(u.fx||{})[u.tpl]}))};
 function uiOf(tpl,x=game(S.match.gid)){const u=S.ui,p=x&&x.g&&x.g[tpl];if(!p)return{...u,tpl};const o={...u,tpl,mode:{...u.mode},bg:{...u.bg},heads:{...u.heads},ty:{...u.ty},fx:{...u.fx}};GK.forEach(k=>{if(p[k]!=null)o[k]=p[k]});
  for(const[k,v]of[['mode',p.mode],['bg',p.bg],['heads',p.head],['ty',p.ty],['fx',p.fx]])if(v)o[k][tpl]=JSON.parse(JSON.stringify(v));else delete o[k][tpl];return o}
-function enter(tpl){justGoal=null;gross=false;S.ui=uiOf(tpl);fill();opened=JSON.stringify(picNow())}
+function enter(tpl){justGoal=null;gross=false;bggr='';S.ui=uiOf(tpl);fill();opened=JSON.stringify(picNow())}
 function keepPic(x){if(S.ui.tab!=='make'||TPL[S.ui.tpl].lg)return;const k=S.ui.tpl,p=picNow(),old=x.g&&x.g[k],j=JSON.stringify(p);if(!old&&j===opened)return;const{ok,...o}=old||{};x.g={...x.g,[k]:ok&&JSON.stringify(o)===j?old:p}}
 const reuse=x=>{const o={};for(const k in x.g||{}){const{ok,...p}=x.g[k];o[k]={...p,min:'',note:''}}return o};
 function sync(){if(!S.league)return;const o=S.match.opp,t=o.id&&tm(o.id);if(t){if(S.ui.tab==='league'){o.name=t.name;cpTeam(o,t)}else cpTeam(t,o)}stash()}
@@ -294,7 +294,7 @@ const zuHas=()=>zuT===S.ui.tpl+S.match.gid&&zuL.length>0;
 
 /* ---------- Oberfläche ---------- */
 const TABS={start:'Start',match:'Spiel',squad:'Kader',league:'Liga',club:'Verein'};
-const IC={gross:'M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7',klein:'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',zufall:'M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',frei:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9',text:'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
+const IC={kamera:'M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',gross:'M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7',klein:'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',zufall:'M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',frei:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9',text:'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
  inhalt:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',schrift:'M5 6V4h14v2M12 4v16M9 20h6',plus:'M12 5v14M5 12h14',check:'M5 13l4 4L19 7',stil:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',farbe:'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z',foto:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9h.01',format:'M7 3h10v18H7z',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 /* Aussehen der App: gilt für das Gerät, nicht für den Verein */
@@ -329,7 +329,7 @@ const lookUI=()=>`<h3>Design</h3><div class="looks">${Object.entries(LOOKS).map(
  <h3>Hintergrund</h3><div class="sug">${Object.entries(TONES).map(([k,v])=>`<button class="chip" data-a="tone" data-v="${k}" aria-pressed="${tone===k}">${tonePic(k)}${v}</button>`).join('')}</div>
  <h3>Farbe der App</h3><div class="sug sw"><button class="chip" data-a="accent" data-v="" aria-pressed="${!accent}">Vereinsfarbe</button>${ACCENTS.map(x=>`<button class="dot" style="background:${x}" data-a="accent" data-v="${x}" aria-label="Farbe ${x}" aria-pressed="${accent===x}"></button>`).join('')}<label class="up" for="accown">Eigene Farbe<input type="color" id="accown" data-accent value="${esc(accent||S.club.c[0])}"></label></div>`;
 const GROUPS={vor:['Vor dem Spiel','Vorher',['spieltag','aufstellung','anpfiff','absage']],live:['Während des Spiels','Live',['tor','wechsel','karte','halbzeit']],nach:['Nach dem Spiel','Danach',['endstand','motm','ergebnisse','tabelle']],team:['Rund ums Team','Team',['neu','geburtstag']]};
-let seg='vor',tool='inhalt',gross=false,justGoal=null; // justGoal: das eben gezählte Tor, Änderungen im Bild gehören dazu
+let seg='vor',tool='inhalt',gross=false,bggr='',justGoal=null; // justGoal: das eben gezählte Tor, Änderungen im Bild gehören dazu
 const counted=()=>S.match.goals.includes(justGoal)||S.match.goals.some(x=>x.pid===S.ui.pid&&x.min===S.ui.min);
 const goalAdd=()=>counted()?'<p class="mute" style="margin:16px 0 8px">✓ Dieses Tor ist gezählt.</p><div class="row" style="margin-bottom:16px"><button class="btn alt" data-a="goalv">Nächstes Tor eintragen</button></div>':'<div class="row" style="margin:16px 0"><button class="btn" data-a="goal">Tor eintragen, Spielstand +1</button></div>';
 const TOOLS={inhalt:'Inhalt',text:'Text',stil:'Stil',farbe:'Farbe',schrift:'Schrift',foto:'Foto',format:'Format'};
@@ -389,10 +389,13 @@ function posterUI(){const u=S.ui,p=P_(u.pid);if(u.style!=='poster'||!p||u.tpl===
  const f=(k,n,m)=>`<label class="up">${n}<input type="file" id="${k}q" accept="image/*" data-f="${k}|${p.id}"></label>${m}`;
  return`<h3 style="margin-top:0">${esc(p.name||'Ohne Namen')}</h3>${p.photo&&p.cut?'':`<p class="mute">Dieses Design wirkt am besten mit einem freigestellten Spieler. Die App schneidet den Hintergrund für dich weg.</p>`}
  <div class="row" style="margin-bottom:16px">${manBtn(p)}${f('photo',p.photo?'Spielerfoto ersetzen':'Spielerfoto hochladen','')}${u.tpl==='aufstellung'?'':f('photo2',p.photo2?'Zweites Foto ersetzen':'Zweites Foto dazu',p.photo2?`<button class="btn alt" data-a="nophoto2" data-v="${p.id}">Zweites Foto entfernen</button>`:'')}</div>`}
+const BGG={foto:'Fotos',gemalt:'Gezeichnet',wappen:'Wappen',eigen:'Eigene'},bgGroup=k=>MOTIF_FOTOS.includes(k)?'foto':k==='wappen'||k==='muster'?'wappen':MOTIFS[k]?'gemalt':'eigen';
 function bgUI(){const t=S.ui.tpl,mo=modeOf(t),i=bgId(t),b=bgSet(i),own=!MOTIFS[i],pl=P_(S.ui.pid);
  const list=[...(S.bgs||[]).map((x,n)=>[x.id,'Foto '+(n+1)]).reverse(),...Object.entries(MOTIFS)];
- return`<div class="sug" style="margin-bottom:14px">${Object.entries(MODES).filter(([k])=>t!=='absage'&&!TPL[t].lg||k==='bild'||k==='ohne').map(([k,v])=>`<button class="chip" data-a="mode" data-v="${k}" aria-pressed="${mo===k}">${v}</button>`).join('')}</div>
- ${mo==='bild'||mo==='beides'?`<div class="strip">${list.map(([k,v])=>`<button class="th" data-a="bg" data-v="${k}" aria-pressed="${i===k}"><canvas data-bgth="${k}" width="180" height="240" aria-hidden="true"></canvas>${v}</button>`).join('')}</div>
+ const da=Object.keys(BGG).filter(g=>list.some(([k])=>bgGroup(k)===g)),gr=da.includes(bggr)?bggr:bgGroup(i);
+ return`<div class="sug eine" style="margin-bottom:8px">${Object.entries(MODES).filter(([k])=>t!=='absage'&&!TPL[t].lg||k==='bild'||k==='ohne').map(([k,v])=>`<button class="chip" data-a="mode" data-v="${k}" aria-pressed="${mo===k}">${v}</button>`).join('')}</div>
+ ${mo==='bild'||mo==='beides'?`<div class="sug bgg">${da.map(g=>`<button class="chip" data-a="bggr" data-v="${g}" aria-pressed="${gr===g}">${BGG[g]}</button>`).join('')}</div>
+ <div class="strip">${list.filter(([k])=>bgGroup(k)===gr).map(([k,v])=>`<button class="th" data-a="bg" data-v="${k}" aria-pressed="${i===k}"><canvas data-bgth="${k}" width="180" height="240" aria-hidden="true"></canvas>${v}</button>`).join('')}</div>
  <div class="row" style="margin:6px 0 12px"><button class="btn" data-a="fit" id="fitbtn">Bild verschieben</button>${own?'<button class="btn alt" data-a="delbg">Foto löschen</button>':''}</div>
  ${mo==='beides'&&pl&&pl.photo&&!pl.cut?'<p class="mute">Das Foto dieses Spielers hat noch seinen eigenen Hintergrund und verdeckt das Bild.</p><div class="row">'+manBtn(pl)+'</div>':''}
  `:''}${posterUI()}<label class="up">Foto als Hintergrund<input type="file" id="bgquick" accept="image/*" data-f="bg|x"></label>`}
@@ -490,11 +493,11 @@ goal(){return goalView()},
 make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  const th=(k,v,l,on,o)=>`<button class="th" data-a="ui" data-v="${k},${v}" aria-pressed="${on}"><canvas data-th='${JSON.stringify(o)}' aria-hidden="true"></canvas>${l}</button>`;
  const pan=(k,h)=>`<div role="tabpanel"${tool===k?'':' hidden'}>${h}</div>`;
- return`<div class="ed${gross?' gross':''}"><div class="edh"><button class="ic back" data-a="edback" aria-label="Zurück">${ico('back')}</button><div class="tp"><span>${t.n}</span>${ico('down')}<select id="tplsel" data-tpl="1" aria-label="Vorlage wählen">${Object.entries(TPL).map(([k,v])=>opt(k,v.n,u.tpl)).join('')}</select></div><button class="btn" data-a="save" id="savebtn">Speichern</button></div>
+ return`<div class="ed${gross?' gross':''}${tool==='stil'||tool==='foto'?' hoch':''}"><div class="edh"><button class="ic back" data-a="edback" aria-label="Zurück">${ico('back')}</button><div class="tp"><span>${t.n}</span>${ico('down')}<select id="tplsel" data-tpl="1" aria-label="Vorlage wählen">${Object.entries(TPL).map(([k,v])=>opt(k,v.n,u.tpl)).join('')}</select></div><button class="btn" data-a="save" id="savebtn">Speichern</button></div>
  <div class="edv"><canvas id="view" role="img" aria-label="Vorschau ${t.n}"${hasBg()?' data-a="fit" style="cursor:pointer"':''}></canvas></div>
  <div class="edz"><button class="chip zg" data-a="gross" id="grossbtn" aria-pressed="${gross}" aria-label="${gross?'Vorschau kleiner':'Vorschau größer'}">${ico(gross?'klein':'gross')}</button><button class="chip" data-a="zufall" id="zubtn">${ico('zufall')}Zufall</button>${zuHas()?`<button class="chip zb" data-a="zurueck" id="zubk" aria-label="Vorheriges Design">${ico('undo')}</button>`:''}<button class="chip" data-a="free" id="freebtn">${ico('frei')}Frei gestalten</button></div>
  <div class="edp"><div class="pan" id="pan">
- ${pan('stil',t.lg?`<div class="strip">${Object.entries(TSTY).map(([k,v])=>th('tsty',k,v.n,styOf(u)===k,{tsty:k})).join('')}</div>`:`<div class="strip">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>${allBtn('style')}`)}
+ ${pan('stil',t.lg?`<div class="strip">${Object.entries(TSTY).map(([k,v])=>th('tsty',k,v.n,styOf(u)===k,{tsty:k})).join('')}</div>`:`<div class="strip raster">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>${allBtn('style')}`)}
  ${pan('farbe',`<div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>${allBtn('way')}`)}
  ${pan('text',capUI())}
  ${pan('schrift',typeUI())}
@@ -526,7 +529,7 @@ squad(){return`<h2>${S.players.length} Spieler im Kader</h2><p class="mute">Lade
  <div class="row">${p.photo?`<img class="pic" src="${esc(p.photo)}" alt="" style="height:90px">`:''}<label class="up">${p.photo?'Foto ersetzen':'Foto hochladen'}<input id="pf" type="file" accept="image/*" data-f="photo|${p.id}"></label>${manBtn(p)}${p.photo?'<button class="btn alt" data-a="nophoto">Foto entfernen</button>':''}</div>
  ${p.photo?`<div class="grid">${inp('pz','p.zoom',p.zoom,'Größe','type="range" min="1" max="2.2" step="0.05"')}${inp('po','p.oy',p.oy,'Ausschnitt oben bis unten','type="range" min="0" max="1" step="0.02"')}</div><canvas data-th='${esc(JSON.stringify({tpl:'tor',pid:p.id}))}' style="width:170px;border-radius:8px"></canvas>`:''}
  <div class="row"><button class="btn" data-a="closep">Fertig</button><button class="btn alt" data-a="delp" data-v="${p.id}">Spieler löschen</button></div></div>`:
- `<button class="pc" data-a="editp" data-v="${p.id}"><span class="pic">${p.photo?`<img src="${esc(p.photo)}" alt="">`:`<canvas data-sh="${p.id}" width="240" height="272" aria-hidden="true"></canvas>`}</span><span>${esc(p.name||'Ohne Namen')}<br><span class="mute">${p.photo?(p.no?'Nummer '+esc(p.no):'Ohne Nummer'):'Noch kein Foto'}</span></span></button>`).join('')}</div>`},
+ `<div class="pw"><button class="pc" data-a="editp" data-v="${p.id}"><span class="pic">${p.photo?`<img src="${esc(p.photo)}" alt="">`:`<canvas data-sh="${p.id}" width="240" height="272" aria-hidden="true"></canvas>`}</span><span>${esc(p.name||'Ohne Namen')}<br><span class="mute">${p.photo?(p.no?'Nummer '+esc(p.no):'Ohne Nummer'):'Noch kein Foto'}</span></span></button>${p.photo?'':`<label class="up pf" aria-label="${tr('Foto hochladen')+': '+esc(p.name||'')}">${ico('kamera')}<input type="file" accept="image/*" data-f="photo|${p.id}"></label>`}</div>`).join('')}</div>`},
 league(){return segUI()+(LEAGUE[lview]?`<div class="lw">${LEAGUE[lview]()}</div>`:VIEWS.lteams())},
 lteams(){const l=S.league,now=today(),gs=[...l.games].sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1),next=gs.filter(x=>!x.date||x.date>=now),past=gs.filter(x=>x.date&&x.date<now).reverse();
  return`<div class="lw">${lview==='teams'?`<section><h2>Deine Liga</h2>${inp('lname','league.name',l.name,'Name der Liga','maxlength="30" placeholder="Zum Beispiel Kreisliga A"')}
@@ -620,6 +623,7 @@ setlang(v){if(v!==LANG)ACT.lang()},
 seg(v){seg=v;ui()},
 tool(v){if(v===tool)gross=!gross;else{tool=v;gross=false}ui()},
 gross(){gross=!gross;ui()},
+bggr(v){bggr=v;ui()},
 lang(){const sm=S.sample&&[['venue','Heimstadion'],['comp','20. Spieltag']].filter(([k,v])=>S.match[k]===tr(v));LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}if(sm){const same=S.club.venue===S.match.venue;sm.forEach(([k,v])=>S.match[k]=tr(v));if(same)S.club.venue=S.match.venue}trPage();$('#toast').hidden=true;done()},
 cut(w){const t=T_(w);const src=t.crestRaw||t.crest;ready(src).then(im=>cutOpen(w,src,t.crestRaw&&t.crestCut,im)).catch(()=>toast('Das Wappen lässt sich nicht öffnen.'))},
 man(id){manAsk(id,true)},

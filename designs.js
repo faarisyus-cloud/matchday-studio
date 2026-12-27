@@ -9,7 +9,7 @@ const STYLES={
  diagonal:{n:'Diagonale',neu:1,h:['italic 800','Barlow Condensed'],t:['600','Barlow Condensed']},
  clean:{n:'Clean',h:['900','Inter'],t:['700','Inter']},
  kurve:{n:'Kurve',h:['400','Anton'],t:['600','Barlow Condensed']},
- licht:{n:'Flutlicht',h:['italic 800','Barlow Condensed'],t:['600','Barlow Condensed'],mid:1},
+ licht:{n:'Strahler',h:['italic 800','Barlow Condensed'],t:['600','Barlow Condensed'],mid:1},
  schal:{n:'Schal',h:['400','Alfa Slab One'],t:['700','Barlow'],mid:1}};
 const FORMS={'4-4-2':0,'4-3-3':0,'4-2-3-1':0,'3-5-2':0,'3-4-3':0,'5-3-2':0,'3-3-2':'9er','2-3-1':'7er'};
 const TPL={
