@@ -769,8 +769,8 @@ async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)retu
 
 // Einleitung: Bilder mit dem Beispielverein zeichnen, ohne die eigenen Daten anzufassen
 let demoS=null;
-function introPic(cv,o,w){const keep=S;demoS=demoS&&demoS.l===LANG?demoS:{l:LANG,s:{...sample(),bgs:[]}};S=demoS.s;try{render(cv,{...S.ui,mode:{},bg:{},ty:{},fx:{},heads:{},...o},w)}finally{S=keep}}
-const intro=()=>{const go=()=>introOpen(introPic,()=>{scrollTo(0,0);ui()},()=>{ACT.lang();go()});(document.fonts&&document.fonts.load?Promise.all(['400 40px Anton','700 40px "Barlow Condensed"','600 40px Barlow','800 40px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve()).then(()=>Promise.all(Object.values(DEMO_FOTOS).map(ready))).then(go,go)};
+function introPic(cv,o,w){const keep=S;demoS=demoS&&demoS.l===LANG?demoS:{l:LANG,s:{...sample(),bgs:[],bgset:Object.fromEntries(MOTIF_FOTOS.map(k=>[k,{tint:.25}]))}};S=demoS.s;try{render(cv,{...S.ui,mode:{},bg:{},ty:{},fx:{},heads:{},...o},w)}finally{S=keep}}
+const intro=()=>{const go=()=>introOpen(introPic,()=>{scrollTo(0,0);ui()},()=>{ACT.lang();go()});(document.fonts&&document.fonts.load?Promise.all(['400 40px Anton','700 40px "Barlow Condensed"','600 40px Barlow','800 40px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve()).then(()=>Promise.all([...Object.values(DEMO_FOTOS),...MOTIF_FOTOS.map(motifSrc)].map(ready))).then(go,go)};
 
 /* ---------- Start ---------- */
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
