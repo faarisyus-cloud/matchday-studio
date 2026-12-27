@@ -1,5 +1,5 @@
 // Hintergrundbilder: drei gezeichnete Motive und das Einmischen in die Vereinsfarbe.
-const MOTIFS={stadion:'Stadion',fans:'Fans',rasen:'Rasen'};
+const MOTIFS={stadion:'Stadion',fans:'Fans',rasen:'Rasen',wappen:'Wappen',muster:'Wappen-Muster'}; // die beiden letzten zeichnet app.js aus dem Vereinswappen
 const motifCache={};
 function motif(k){
  if(motifCache[k])return motifCache[k];

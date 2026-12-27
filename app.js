@@ -37,7 +37,16 @@ function check(d){const col=c=>Array.isArray(c)&&c.length>1&&c.length<4&&c.every
  return d&&d.v===1&&team(d.club)&&d.match&&team(d.match.opp)&&Array.isArray(d.players)&&d.players.every(p=>typeof p.id==='string'&&/^\w+$/.test(p.id)&&typeof p.name==='string'&&(pic(p.photo)||/^intro\/[a-z]+\.png$/.test(p.photo))&&(!p.photo2||pic(p.photo2))&&(!p.raw||pic(p.raw))&&(!p.at||Array.isArray(p.at)&&p.at.every(Number.isFinite)))&&Array.isArray(d.match.goals)&&Array.isArray(d.match.lineup)&&d.match.lineup.every(x=>typeof x==='string')&&FORMS[d.match.form]!=null&&Number.isInteger(d.match.us)&&Number.isInteger(d.match.them)&&d.ui&&TPL[d.ui.tpl]&&STYLES[d.ui.style]&&FORMATS[d.ui.fmt]&&typeof d.ui.heads==='object'&&(!d.ui.ty||Object.values(d.ui.ty).every(okTy))&&(!d.ui.fx||typeof d.ui.fx==='object'&&Object.values(d.ui.fx).every(okFx))&&(!d.pics||Array.isArray(d.pics)&&d.pics.every(b=>b&&/^\w+$/.test(b.id)&&b.src&&pic(b.src)))&&(!d.bgs||Array.isArray(d.bgs)&&d.bgs.every(b=>/^\w+$/.test(b.id)&&pic(b.src)))&&(d.tags==null||typeof d.tags==='string')&&(!d.ui.tsty||!!TSTY[d.ui.tsty])&&(!d.sponsors||Array.isArray(d.sponsors)&&d.sponsors.every(b=>b&&/^\w+$/.test(b.id)&&b.src&&pic(b.src)))&&(!d.league||okLeague(d.league,team))&&(d.match.opp.id==null||/^\w*$/.test(d.match.opp.id))&&(!d.bgset||Object.values(d.bgset).every(b=>b&&Object.values(b).every(v=>typeof v==='number')))}
 const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(TPL[t].lg?'bild':u.style==='voll'&&t!=='wechsel'?'bild':['spieltag','anpfiff','absage'].includes(t)?(u.photo===false?'ohne':'bild'):TPL[t].f.includes('photo')&&u.photo===false?'ohne':'spieler');
 const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
-const bgSet=i=>{const s={tint:MOTIFS[i]?.75:.2,y:.5,z:1,...((S.bgset||{})[i]||{})};if(s.x===.5&&!s.m)delete s.x;return s}; // ohne x wählt die Vorlage die Lage selbst
+// Hintergründe aus dem eigenen Wappen: einmal groß, einmal als Muster. Ohne hochgeladenes Wappen das Schild in Vereinsfarben.
+const crestBg={};
+function bgPic(k){if(k!=='wappen'&&k!=='muster')return motif(k);
+ const t=team(S.club),key=JSON.stringify([t.c,t.s,S.club.crest,!!t.img]);if(crestBg[k]&&crestBg[k].key===key)return crestBg[k].c;
+ const c=document.createElement('canvas'),W=c.width=1200,H=c.height=1600,old=[g,P,D,EC],a=t.c[0];g=c.getContext('2d');P={bg:a,fg:'#fff',ac:'#fff',glow:a};D={};EC='';
+ const q=g.createLinearGradient(0,0,W*.4,H);q.addColorStop(0,mix(a,'#ffffff',.14));q.addColorStop(.5,a);q.addColorStop(1,mix(a,'#000000',.55));g.fillStyle=q;g.fillRect(0,0,W,H);
+ if(k==='wappen'){const l=g.createRadialGradient(W/2,H*.4,0,W/2,H*.4,W*.75);l.addColorStop(0,'rgba(255,255,255,.3)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.fillRect(0,0,W,H);g.globalAlpha=.5;crest0(t,W/2,H*.4,900)}
+ else{g.globalAlpha=.2;g.translate(W/2,H/2);g.rotate(-.21);for(let y=-5,n=0;y<=5;y++,n++)for(let x=-4;x<=4;x++)crest0(t,x*280+(n%2?140:0),y*250,150)}
+ [g,P,D,EC]=old;crestBg[k]={key,c};return c}
+const bgSet=i=>{const s={tint:i==='wappen'||i==='muster'?0:MOTIFS[i]?.75:.2,y:.5,z:1,...((S.bgset||{})[i]||{})};if(s.x===.5&&!s.m)delete s.x;return s}; // ohne x wählt die Vorlage die Lage selbst
 const bgPut=o=>{const i=bgId(S.ui.tpl);S.bgset=S.bgset||{};S.bgset[i]={...(S.bgset[i]||{}),...o,...('x'in o?{m:1}:{})}};
 const hasBg=()=>['bild','beides'].includes(modeOf(S.ui.tpl));
 let S,edit=null,crestCols=null,before=null;
@@ -123,7 +132,7 @@ function data(u=S.ui){
  if(t.lg){const l=S.league,r=roundNow(u),dt=r&&r.date?new Date(r.date+'T12:00').toLocaleDateString(loc,{day:'numeric',month:'long'}):'';o.tsty=TSTY[u.tsty]?u.tsty:'tafel';o.lname=l.name;o.shape='table';
   if(u.tpl==='tabelle'){const s=standings(),n=s.length,done=rounds().filter(r=>r.g.map(entry).some(q=>q.x!=null)).pop();o.sub=done?tr('Stand: ')+done.name:'';o.rows=s.map((z,i)=>({...z,i:i+1,team:team(whoT(z.id)),own:z.id==='club',z:i<(l.up||0)?1:n>(l.up||0)+(l.down||0)&&i>=n-(l.down||0)?2:0}))}
   else{const g_=r?r.g.map(entry):[];o.sub=[r?r.name:m.comp,dt].filter(Boolean).join(', ');o.res=g_.filter(q=>whoT(q.a)&&whoT(q.b)).map(q=>({a:team(whoT(q.a)),b:team(whoT(q.b)),x:q.x,y:q.y,own:q.a==='club'||q.b==='club'}));if(!r&&m.opp.name)o.res=[{a:o.home,b:o.away,x:m.home?m.us:m.them,y:m.home?m.them:m.us,own:true}]}
-  if(modeOf(u.tpl,u)==='bild'){const i=bgId(u.tpl,u),im=MOTIFS[i]?motif(i):img((S.bgs.find(b=>b.id===i)||{}).src);if(im)o.bg={img:im,...bgSet(i)}}
+  if(modeOf(u.tpl,u)==='bild'){const i=bgId(u.tpl,u),im=MOTIFS[i]?bgPic(i):img((S.bgs.find(b=>b.id===i)||{}).src);if(im)o.bg={img:im,...bgSet(i)}}
   return o}
  const ev=()=>{o.name=pd?.name;o.sub=[pd?.no&&tr('Nummer '+pd.no),min].filter(Boolean).join(' · ')};
  switch(u.tpl){
@@ -160,7 +169,7 @@ function data(u=S.ui){
  const mo=modeOf(u.tpl,u);if(mo==='ohne'||u.tpl==='absage'&&mo!=='bild')o.photo=null;if(mo==='bild')o.photo={none:1};
  o.showP=mo==='spieler'||mo==='beides';
  o.duo=['spieltag','anpfiff','absage'].includes(u.tpl);
- if(mo==='bild'||mo==='beides'){const i=bgId(u.tpl,u),im=MOTIFS[i]?motif(i):img((S.bgs.find(b=>b.id===i)||{}).src);if(im)o.bg={img:im,...bgSet(i)}}
+ if(mo==='bild'||mo==='beides'){const i=bgId(u.tpl,u),im=MOTIFS[i]?bgPic(i):img((S.bgs.find(b=>b.id===i)||{}).src);if(im)o.bg={img:im,...bgSet(i)}}
  return o}
 function render(cv,u,width,rec){const h=FORMATS[u.fmt].h;cv.width=width;cv.height=Math.round(width*h/1080);const x=cv.getContext('2d');x.scale(width/1080,width/1080);draw(x,rec?{...data(u),rec}:data(u))}
 let raf,tt;const seen={};
@@ -173,7 +182,7 @@ function glyphs(){ // Schriften und Sonderzeichen in Namen nachladen, eigene Sch
 function paint(){glyphs();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
  const l=$('#logo').getContext('2d');l.clearRect(0,0,162,162);g=l;P={bg:tone==='color'?appCols()[0]:SURF[tone],fg:'#fff',ac:'#fff'};crest(team(S.club),81,81,158);
  const v=$('#view');if(v)render(v,S.ui,1080);
- clearTimeout(tt);tt=setTimeout(()=>{document.querySelectorAll('[data-th]').forEach(c=>{if(c.getClientRects().length){const o=JSON.parse(c.dataset.th);render(c,{...(o.tpl&&!o.pid?uiOf(o.tpl):S.ui),...o},+c.dataset.w||260)}});document.querySelectorAll('[data-bgth]').forEach(c=>{const i=c.dataset.bgth,im=MOTIFS[i]?motif(i):img(S.bgs.find(b=>b.id===i)?.src);if(im){const w=ways(S.club.c);g=c.getContext('2d');P=w[S.ui.way]||w[0];D={bg:{...bgSet(i),img:im}};bgIn(0,0,180,240)}});const soft=getComputedStyle(document.documentElement).getPropertyValue('--soft').trim();document.querySelectorAll('[data-cr]').forEach(c=>{const k=c.dataset.cr,t=k==='club'?S.club:k==='opp'?S.match.opp:tm(k);if(!t)return;g=c.getContext('2d');g.clearRect(0,0,132,132);P={bg:c.dataset.on?S.club.c[0]:soft,fg:'#fff',ac:'#fff'};crest(team(t),66,66,126)});
+ clearTimeout(tt);tt=setTimeout(()=>{document.querySelectorAll('[data-th]').forEach(c=>{if(c.getClientRects().length){const o=JSON.parse(c.dataset.th);render(c,{...(o.tpl&&!o.pid?uiOf(o.tpl):S.ui),...o},+c.dataset.w||260)}});document.querySelectorAll('[data-bgth]').forEach(c=>{const i=c.dataset.bgth,im=MOTIFS[i]?bgPic(i):img(S.bgs.find(b=>b.id===i)?.src);if(im){const w=ways(S.club.c);g=c.getContext('2d');P=w[S.ui.way]||w[0];D={bg:{...bgSet(i),img:im}};bgIn(0,0,180,240)}});const soft=getComputedStyle(document.documentElement).getPropertyValue('--soft').trim();document.querySelectorAll('[data-cr]').forEach(c=>{const k=c.dataset.cr,t=k==='club'?S.club:k==='opp'?S.match.opp:tm(k);if(!t)return;g=c.getContext('2d');g.clearRect(0,0,132,132);P={bg:c.dataset.on?S.club.c[0]:soft,fg:'#fff',ac:'#fff'};crest(team(t),66,66,126)});
   document.querySelectorAll('[data-sh]').forEach(c=>{const p=P_(c.dataset.sh);if(!p)return;g=c.getContext('2d');g.clearRect(0,0,240,272);D={club:{c:S.club.c}};shirt(120,4,232,p.no,last(p.name),soft)});
   const he=$('#herobg');if(he){g=he.getContext('2d');const c=appCols()[0];P={bg:c,glow:c};D={bg:{img:motif('stadion'),x:.5,y:.25,z:1,tint:.8}};bgIn(0,0,900,640);const q=g.createLinearGradient(0,0,0,640);q.addColorStop(0,alpha(c,1));q.addColorStop(.35,alpha(c,.5));q.addColorStop(1,alpha(c,.62));g.fillStyle=q;g.fillRect(0,0,900,640)}},v?60:0)})}
 
