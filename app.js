@@ -478,6 +478,7 @@ game(){const x=game(S.match.gid);if(!x)return MATCH.list();const end=over(x);
  <div class="gc gcb">${gameCard(x,1)}<span class="gi">${esc([x.comp,x.venue].filter(Boolean).join(', '))}</span></div>
  ${end?`<div class="edit"><b>Das Spiel ist vorbei.</b><span class="mute">Es bleibt gespeichert, bis du es löschst.</span>${next}</div>`:''}
  <button class="btn goalb" data-a="goalv" style="margin-top:14px">${ico('match')}Tor eintragen</button>
+ <div class="akt"><button class="btn alt pkk" data-a="paket">Spieltag-Paket</button></div>
  <h2 style="margin-top:24px">Bilder</h2><div class="gg">${Object.keys(TPL).filter(k=>!TPL[k].lg).map(k=>{const p=(x.g||{})[k];return`<button class="mini" data-a="ui" data-v="tpl,${k}"><span class="mt">${thumb(k)}${p&&p.ok?`<i>${ico('check')}</i>`:''}</span>${TPL[k].n}${p?`<span class="mute">${p.ok?'Gespeichert':'Bearbeitet'}</span>`:''}</button>`}).join('')}</div>
  <div class="two" style="margin-top:28px"><section><h2>Spielstand</h2>${scoreUI()}</section><section><h2>Torschützen</h2>${goalsUI()}</section></div>
  ${end?'':`<h2 style="margin-top:28px">Wie geht es weiter?</h2>${next}`}`},
@@ -488,7 +489,7 @@ setup(){const k=S.ui.step,m=S.match,nav=(t,b=1)=>`<div class="row" style="margin
  return`<div style="max-width:640px;margin:auto"><p class="mute" style="margin-top:0">Schritt ${k} von 3</p>${k===1?`<h2>Wie heißt dein Verein?</h2>${teamUI('club',S.club)}${nav('Weiter zum Kader',0)}<h3 style="margin-top:28px">Oder ganz schnell</h3><p class="mute">Lade ein Bildschirmfoto eurer Tabelle hoch, zum Beispiel von fussball.de. Dann sind dein Verein und alle Gegner auf einmal da.</p><div class="row" style="margin-bottom:14px">${scUp('Tabelle hochladen')}</div><p class="mute">Bekannte Vereine bringen ihre Farben mit. Für alle anderen liest die App sie aus dem Wappen.</p>`:
  k===2?`<h2>Wer spielt mit?</h2>${S.players.length?`<p>${S.players.length} Spieler eingetragen: ${esc(S.players.map(p=>last(p.name)).join(', '))}</p>`:''}${BULK(9)}<p class="mute">Kopiere die Liste einfach aus WhatsApp oder den Notizen. Fotos fügst du danach unter Kader hinzu.</p>${nav('Weiter zum Spiel')}`:
  `<h2>Was ist euer nächstes Spiel?</h2>${teamUI('opp',m.opp)}<div class="grid" style="margin-top:12px">${sel('home','match.home',opt('1','Heimspiel',m.home?1:0)+opt('0','Auswärtsspiel',m.home?1:0),0,'Wo')}${inp('date','match.date',m.date,'Datum','type="date"')}${inp('time','match.time',m.time,'Anstoß','type="time"')}${inp('venue','match.venue',m.venue,'Spielort','maxlength="40"')}${inp('comp','match.comp',m.comp,'Wettbewerb','maxlength="30" placeholder="Zum Beispiel Kreisliga A"')}</div>${nav('Fertig, Grafik ansehen')}`}</div>`},
-start(){const m=S.match;return(m.gid&&(m.date===today()||look==='dark'&&seg==='live')?`<button class="btn goalb" data-a="goalv">${ico('match')}Tor eintragen</button>`:'')+START[look]()},
+start(){const m=S.match,tor=m.gid&&(m.date===today()||look==='dark'&&seg==='live');return bakUI()+(m.opp.name?`<div class="akt">${tor?`<button class="btn goalb" data-a="goalv">${ico('match')}Tor eintragen</button>`:''}<button class="btn alt pkk" data-a="paket">Spieltag-Paket</button></div>`:'')+START[look]()},
 goal(){return goalView()},
 make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  const th=(k,v,l,on,o)=>`<button class="th" data-a="ui" data-v="${k},${v}" aria-pressed="${on}"><canvas data-th='${JSON.stringify(o)}' aria-hidden="true"></canvas>${l}</button>`;
@@ -543,7 +544,7 @@ lteams(){const l=S.league,now=today(),gs=[...l.games].sort((a,b)=>(a.date||'9')<
 club(){return`<div class="two"><section><h2>Dein Verein</h2><p class="mute">Tippe den Namen ein und wähle deinen Verein, dann kommen die Farben von selbst. Steht er nicht in der Liste, lade das Wappen hoch: Die App liest die Farben daraus.</p>${teamUI('club',S.club)}${sponUI()}</section>
  <section><h2>So sehen deine Designs aus</h2><div class="strip">${Object.keys(STYLES).slice(0,4).map((k,i)=>`<button class="th" data-a="go" data-v="${k},${i%ways_().length}"><canvas data-th='${JSON.stringify({style:k,way:i%ways_().length,tpl:'tor',fmt:'story'})}' style="height:230px"></canvas>${STYLES[k].n}</button>`).join('')}</div><p class="mute">Verein, Kader und Fotos bleiben auf diesem Gerät. Fotos und Wappen brauchst du mit Erlaubnis, bei Kindern die der Eltern.</p></section></div>`},
 settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}<p class="mute">Deine Grafiken bleiben gleich, nur die App sieht anders aus.</p><div class="row" style="margin-top:20px"><button class="btn alt" data-a="intro">Einleitung ansehen</button></div><h2 style="margin-top:28px">Sprache</h2><div class="row">${[['de','Deutsch'],['en','English']].map(([k,v])=>`<button class="chip" data-a="setlang" data-v="${k}" aria-pressed="${LANG===k}">${v}</button>`).join('')}</div></section>
- ${appUI()}<section><h2>Daten</h2><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
+ ${appUI()}<section><h2>Daten</h2><p class="mute">${esc(bakWann())}</p><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
 let shown='';
 function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+tone+accent+seg+mview+lview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
  if(same){document.querySelectorAll(Q).forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('#pan'))$('#pan').scrollTop=ps||0}
@@ -623,6 +624,8 @@ setlang(v){if(v!==LANG)ACT.lang()},
 seg(v){seg=v;ui()},
 tool(v){if(v===tool)gross=!gross;else{tool=v;gross=false}ui()},
 gross(){gross=!gross;ui()},
+paket(){pkOpen()},pkclose(){pkClose()},pkph(v){pk.ph=v;pk.pics={};pk.on={};pkUI();pkDraw()},pkgl(){pk.gleich=!pk.gleich;pk.pics={};pkUI();pkDraw()},pktog(v){pk.on[v]=!pkOn(v);pkUI()},pkshare(){pkShare()},pkcopy(){pkCopy()},
+baklater(){bakPut({next:Date.now()+3*TAG});ui()},
 einbau(){if(!einbau)return;einbau.prompt();einbau=null;ui()},
 bggr(v){bggr=v;ui()},
 lang(){const sm=S.sample&&[['venue','Heimstadion'],['comp','20. Spieltag']].filter(([k,v])=>S.match[k]===tr(v));LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}if(sm){const same=S.club.venue===S.match.venue;sm.forEach(([k,v])=>S.match[k]=tr(v));if(same)S.club.venue=S.match.venue}trPage();$('#toast').hidden=true;done()},
@@ -649,7 +652,7 @@ next(){const u=S.ui;$('#toast').hidden=true;if(u.step===1&&!S.club.name.trim()){
  if(u.step<3)u.step++;else{u.tab='make';before=null}done();scrollTo(0,0);if(u.tab==='make')toast('Dein Verein ist angelegt.')},
 back(){$('#toast').hidden=true;if(S.ui.step===2)addLines();S.ui.step--;crestCols=null;done();scrollTo(0,0)},
 cancel(){S=before||sample();before=null;fill();done();scrollTo(0,0)},
-async backup(){const data=new Blob([JSON.stringify(S)],{type:'application/json'});if(!window.claude){await out('matchday-sicherung.json',data);return}if(!dl)return toast('Sichern geht nur, wenn du die App bei Claude angemeldet öffnest.');try{await dl.save({filename:'matchday-sicherung.json',data});toast('Sicherung gespeichert.')}catch{toast('Die Sicherung wurde nicht gespeichert.')}},
+async backup(){const data=new Blob([JSON.stringify(S)],{type:'application/json'});if(!window.claude){if(await out('matchday-sicherung.json',data)===true){bakDone();ui()}return}if(!dl)return toast('Sichern geht nur, wenn du die App bei Claude angemeldet öffnest.');try{await dl.save({filename:'matchday-sicherung.json',data});toast('Sicherung gespeichert.')}catch{toast('Die Sicherung wurde nicht gespeichert.')}},
 tab(v){adopt();sync();mview='list';S.league.teams=S.league.teams.filter(t=>t.name.trim()||t.id===S.match.opp.id||S.league.games.some(x=>x.tid===t.id));S.ui.tab=v;edit=null;ng=null;crestCols=null;done();scrollTo(0,0)},
 ui(v){const[k,x]=v.split(',');if(k!=='tpl'){S.ui[k]=k==='way'?+x:x;return done()}adopt();sync();if(S.ui.tab!=='make'){from=['match','league'].includes(S.ui.tab)?S.ui.tab:'start';tool='inhalt'}enter(x);S.ui.tab='make';done()},
 go(v){const[a,b]=v.split(',');enter(S.ui.tpl);from='start';Object.assign(S.ui,{style:a,way:+b,tab:'make'});tool='stil';done();scrollTo(0,0)},
@@ -713,7 +716,7 @@ delp(v){const o=snap();edit=null;S.players=S.players.filter(p=>p.id!==v);S.match
 clearp(){const o=snap();S.players=S.players.filter(p=>!/^p\d+$/.test(p.id));S.match.goals=[];S.match.lineup=S.match.lineup.map(i=>P_(i)?i:'');S.sample=false;fill();done();toast('Beispielspieler gelöscht.',o)},
 nophoto2(id){const o=snap();P_(id).photo2='';done();toast('Foto entfernt.',o)},
 nophoto(){const o=snap();Object.assign(P_(edit),{photo:'',cut:false,raw:'',at:null});done();toast('Foto entfernt.',o)},
-async save(){const c=document.createElement('canvas');await Promise.all([...(S.sponsors||[]).map(x=>x.src),...(TPL[S.ui.tpl].lg?S.league.teams.map(t=>t.crest):[]),S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(S.ui.tpl))?.src||motifSrc(bgId(S.ui.tpl)),P_(S.ui.pid)?.photo,P_(S.ui.pid)?.photo2,P_(S.ui.pid2)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
+async save(){const c=document.createElement('canvas');await assets(S.ui);render(c,S.ui,1080);
  const name=[S.ui.tpl,S.club.short||'team',S.ui.fmt].join('-').toLowerCase().replace(/[^a-z0-9-]/g,'')+'.png';
  const bin=atob(c.toDataURL('image/png').split(',')[1]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const blob=new Blob([buf],{type:'image/png'}); // toBlob wartet nach einem Tippen teils Sekunden
  if(dl)try{await dl.save({filename:name,data:blob});picOk();return toast('Bild gespeichert.',()=>capCopy())}catch{}
@@ -727,7 +730,7 @@ $('#cutv').addEventListener('pointerdown',e=>{e.preventDefault();document.active
 $('#cutv').addEventListener('pointermove',cutMove);['pointerup','pointercancel'].forEach(n=>$('#cutv').addEventListener(n,e=>cutF.delete(e.pointerId)));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cutS)cutClose()});
 $('#manv').addEventListener('pointerdown',manDown);$('#manv').addEventListener('pointermove',manMove);['pointerup','pointercancel'].forEach(n=>$('#manv').addEventListener(n,manUp));$('#manv').addEventListener('wheel',manWheel,{passive:false});addEventListener('resize',()=>man&&manDraw());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&man)manClose()});
 Object.assign(ACT,FREE_ACT);$('#freev').addEventListener('pointerdown',frDown);$('#freev').addEventListener('pointermove',frMove);['pointerup','pointercancel'].forEach(n=>$('#freev').addEventListener(n,frUp));document.addEventListener('keydown',frKey);addEventListener('resize',()=>frOpen&&frDraw());
-$('#fit').addEventListener('change',()=>save());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fit').hidden)fitClose();if(e.key==='Escape'&&sc)scClose();if(e.key==='Escape'&&IN)introClose()});
+$('#fit').addEventListener('change',()=>save());document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#fit').hidden)fitClose();if(e.key==='Escape'&&sc)scClose();if(e.key==='Escape'&&IN)introClose();if(e.key==='Escape')pkClose()});
 $('#dlgc').onclick=async()=>{$('#dlgc').textContent=tr(await capPut(capFull(),$('#dlg'))?'Kopiert':'Kopieren klappt hier nicht')};
 $('#dlgx').onclick=()=>$('#dlg').close?$('#dlg').close():$('#dlg').removeAttribute('open');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.v)});
@@ -769,7 +772,7 @@ document.addEventListener('change',e=>e.target.dataset.f?upload(e.target):set(e)
 document.addEventListener('click',e=>{const t=e.target;if(t.type==='file')t.onchange=()=>{if(!document.contains(t))upload(t)}});
 async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
  if(k==='scan'){const l=[...t.files];t.value='';return l.length?scGo(l,w==='add'):0}
- try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;delete S.match.g0;S.ui.tab='start';fill();done();return toast('Sicherung geladen.',o)}
+ try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;delete S.match.g0;S.ui.tab='start';fill();bakDone();done();return toast('Sicherung geladen.',o)}
  if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return ACT.fit()}
  if(k==='eigen'){await frPic(file);t.value='';return}
  if(k==='spon'){if((S.sponsors||[]).length>=8)return toast('Mehr als 8 Logos gehen nicht. Lösche zuerst eins.');const[c,x]=await shrink(file,700),d=x.getImageData(0,0,c.width,c.height).data;let a=0;for(let i=3;i<d.length;i+=4)if(d[i]<250){a=1;break}const src=a?trim(c,x).toDataURL('image/png'):c.toDataURL('image/jpeg',.9);await ready(src);S.sponsors=[...(S.sponsors||[]),{id:uid(),src}];S.sponoff=false;done();return toast('Logo gespeichert. Es steht jetzt auf jedem Bild.')}
@@ -782,6 +785,46 @@ async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)retu
 let demoS=null;
 function introPic(cv,o,w){const keep=S;demoS=demoS&&demoS.l===LANG?demoS:{l:LANG,s:{...sample(),bgs:[],bgset:Object.fromEntries(MOTIF_FOTOS.map(k=>[k,{tint:.25}]))}};S=demoS.s;try{render(cv,{...S.ui,mode:{},bg:{},ty:{},fx:{},heads:{},...o},w)}finally{S=keep}}
 const intro=()=>{const go=()=>introOpen(introPic,()=>{scrollTo(0,0);ui()},()=>{ACT.lang();go()});(document.fonts&&document.fonts.load?Promise.all(['400 40px Anton','700 40px "Barlow Condensed"','600 40px Barlow','800 40px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve()).then(()=>Promise.all([...Object.values(DEMO_FOTOS),...MOTIF_FOTOS.map(motifSrc)].map(ready))).then(go,go)};
+
+const assets=u=>Promise.all([...(S.sponsors||[]).map(x=>x.src),...(TPL[u.tpl].lg?S.league.teams.map(t=>t.crest):[]),S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(u.tpl))?.src||motifSrc(bgId(u.tpl)),P_(u.pid)?.photo,P_(u.pid)?.photo2,P_(u.pid2)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));
+/* ---------- Spieltag-Paket: alle Bilder zum Spiel auf einmal ---------- */
+// Die Bilder werden gleich beim Öffnen gezeichnet: Das iPhone teilt nur direkt nach dem Antippen, nicht erst nach langem Rechnen
+let pk=null;
+const PKL={vor:['spieltag','aufstellung','anpfiff'],nach:['endstand','ergebnisse','tabelle','motm']};
+const pkHas=k=>k==='aufstellung'?S.match.lineup.some(i=>P_(i)):k==='tabelle'?S.league.teams.length>0:k==='motm'?S.players.length>0:true;
+const pkList=()=>PKL[pk.ph].filter(pkHas);
+// Ergebnisse und Tabelle nur vorwählen, wenn der neueste Spieltag dieses Spiel enthält: sonst wäre es der Stand von letzter Woche
+const pkFresh=()=>{const r=rounds().filter(r=>r.g.map(entry).some(x=>x.x!=null)).pop();return!!r&&r.g.map(entry).some(x=>x.x!=null&&(x.a==='club'||x.b==='club')&&whoN(x.a==='club'?x.b:x.a)===S.match.opp.name)};
+const pkDef=k=>k==='motm'?false:k==='ergebnisse'||k==='tabelle'?pkFresh():true;
+function pkU(k){const base=uiOf(pk.ph==='vor'?'spieltag':'endstand'),u=uiOf(k);if(pk.gleich){if(!TPL[k].lg){u.style=base.style;u.way=base.way}u.fmt=base.fmt}return u}
+function pkOpen(){const m=S.match,t=today();pk={ph:m.date&&(m.date<t||m.date===t&&(m.fin||m.us||m.them))?'nach':'vor',on:{},pics:{},n:0,gleich:true};$('#paket').hidden=false;document.body.style.overflow='hidden';pkUI();pkDraw()}
+function pkClose(){if(!pk)return;pk=null;$('#paket').hidden=true;$('#paket').innerHTML='';document.body.style.overflow=''}
+const pkOn=k=>pk.on[k]==null?pkDef(k):pk.on[k];
+function pkUI(){const sel=pkList().filter(pkOn),ready_=sel.every(k=>pk.pics[k]),y=$('.pks')?$('.pks').scrollTop:0;
+ $('#paket').innerHTML=trHtml(`<div class="pkh"><h2>Spieltag-Paket</h2><button class="btn alt" data-a="pkclose">Schließen</button></div>
+<div class="sug pkc"><button class="chip" data-a="pkph" data-v="vor" aria-pressed="${pk.ph==='vor'}">Vor dem Spiel</button><button class="chip" data-a="pkph" data-v="nach" aria-pressed="${pk.ph==='nach'}">Nach dem Spiel</button><button class="chip" data-a="pkgl" aria-pressed="${pk.gleich}">Gleicher Stil</button></div>
+<div class="pks"><p class="mute">Tippe auf ein Bild, um es wegzulassen oder dazuzunehmen.</p><div class="pkg">${pkList().map(k=>`<button class="mini" data-a="pktog" data-v="${k}" aria-pressed="${pkOn(k)}"><span class="pkb">${pk.pics[k]?`<img src="${pk.pics[k].url}" alt="">`:'<em>…</em>'}<i>${ico('check')}</i></span><b></b></button>`).join('')}</div></div>
+<div class="pkf"><button class="btn" data-a="pkshare"${sel.length&&ready_?'':' disabled'}></button><button class="btn alt" data-a="pkcopy"${sel.length?'':' disabled'}>Text kopieren</button></div>`);
+ document.querySelectorAll('#paket .pkg b').forEach((b,i)=>b.textContent=tr(TPL[pkList()[i]].n));
+ $('#paket [data-a=pkshare]').textContent=!sel.length?tr('Nichts ausgewählt'):ready_?(sel.length===1?tr('1 Bild teilen'):tr('# Bilder teilen').replace('#',sel.length)):tr('Bilder werden erstellt …');
+ $('.pks').scrollTop=y}
+async function pkDraw(){const me=pk,n=++pk.n;for(const k of pkList()){if(pk!==me||me.n!==n)return;if(me.pics[k])continue;const u=pkU(k);await assets(u);await new Promise(r=>setTimeout(r,30));if(pk!==me||me.n!==n)return;
+  const c=document.createElement('canvas');render(c,u,1080);const url=c.toDataURL('image/png'),bin=atob(url.split(',')[1]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);c.width=c.height=0;
+  me.pics[k]={url,u,blob:new Blob([buf],{type:'image/png'}),name:[k,S.club.short||'team',u.fmt].join('-').toLowerCase().replace(/[^a-z0-9-]/g,'')+'.png'};pkUI()}}
+const pkDone=l=>{const x=game(S.match.gid);if(!x)return;l.forEach(k=>{if(!TPL[k].lg)x.g={...x.g,[k]:{...picNow(pk.pics[k].u),ok:1}}});save()};
+async function pkShare(){const l=pkList().filter(k=>pkOn(k)&&pk.pics[k]);if(!l.length)return;
+ if(phone&&window.File&&navigator.canShare){const files=l.map(k=>new File([pk.pics[k].blob],pk.pics[k].name,{type:'image/png'}));if(navigator.canShare({files}))try{await navigator.share({files});pkDone(l);return toast('Geteilt. Den Text kannst du unten kopieren.')}catch(e){if(e.name==='AbortError')return}}
+ if(phone)return toast('Teilen geht hier nicht. Halte ein Bild gedrückt, um es zu sichern.');
+ l.forEach(k=>{const a=document.createElement('a');a.href=URL.createObjectURL(pk.pics[k].blob);a.download=pk.pics[k].name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)});pkDone(l);toast('Bilder gespeichert.')}
+function pkCopy(){const k=pkList().filter(pkOn)[0];if(!k)return;const keep=S.ui;S.ui=pkU(k);let t;try{t=capFull()}finally{S.ui=keep}
+ capPut(t,$('#paket')).then(ok=>toast(ok?'Text kopiert. Füge ihn jetzt in deinem Beitrag ein.':'Kopieren klappt hier nicht. Markiere den Text und kopiere ihn von Hand.'))}
+
+/* ---------- Sicherung: ab und zu erinnern, weil alles nur auf diesem Gerät liegt ---------- */
+const TAG=864e5,bakGet=()=>{try{return JSON.parse(localStorage.getItem('bak'))||{}}catch(e){return{}}},bakPut=o=>{try{localStorage.setItem('bak',JSON.stringify({...bakGet(),...o}))}catch(e){}};
+const bakDone=()=>bakPut({last:Date.now(),next:Date.now()+14*TAG});
+function bakDue(){if(!S.club.name||!S.players.length||S.sample&&['FC Nordstern','FC Schalke 04'].includes(S.club.name))return false;const b=bakGet();if(!b.next){bakPut({next:Date.now()+TAG});return false}return Date.now()>b.next}
+const bakWann=()=>{const b=bakGet();return b.last?tr('Letzte Sicherung: ')+new Date(b.last).toLocaleDateString(LANG==='de'?'de-DE':'en-GB',{day:'numeric',month:'long'}):tr('Noch nie gesichert.')};
+const bakUI=()=>bakDue()?`<div class="bak"><span><b>Verein sichern</b><br>${esc(bakWann())}</span><button class="btn" data-a="backup">Sichern</button><button class="btn alt" data-a="baklater">Später</button></div>`:'';
 
 /* ---------- Als App: auf den Home-Bildschirm und ohne Internet ---------- */
 if('serviceWorker'in navigator&&(location.protocol==='https:'||localStorage.getItem('swtest')))navigator.serviceWorker.register('sw.js').catch(()=>{});
