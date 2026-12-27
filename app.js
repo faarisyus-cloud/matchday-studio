@@ -72,7 +72,7 @@ const GK=['style','way','fmt','pid','pid2','assist','min','card','note','view'];
 const picNow=(u=S.ui)=>{const o={};GK.forEach(k=>o[k]=u[k]);return JSON.parse(JSON.stringify({...o,way:o.way||0,mode:(u.mode||{})[u.tpl],bg:(u.bg||{})[u.tpl],head:u.heads[u.tpl]||'',ty:(u.ty||{})[u.tpl],fx:(u.fx||{})[u.tpl]}))};
 function uiOf(tpl,x=game(S.match.gid)){const u=S.ui,p=x&&x.g&&x.g[tpl];if(!p)return{...u,tpl};const o={...u,tpl,mode:{...u.mode},bg:{...u.bg},heads:{...u.heads},ty:{...u.ty},fx:{...u.fx}};GK.forEach(k=>{if(p[k]!=null)o[k]=p[k]});
  for(const[k,v]of[['mode',p.mode],['bg',p.bg],['heads',p.head],['ty',p.ty],['fx',p.fx]])if(v)o[k][tpl]=JSON.parse(JSON.stringify(v));else delete o[k][tpl];return o}
-function enter(tpl){S.ui=uiOf(tpl);fill();opened=JSON.stringify(picNow())}
+function enter(tpl){justGoal=null;gross=false;S.ui=uiOf(tpl);fill();opened=JSON.stringify(picNow())}
 function keepPic(x){if(S.ui.tab!=='make'||TPL[S.ui.tpl].lg)return;const k=S.ui.tpl,p=picNow(),old=x.g&&x.g[k],j=JSON.stringify(p);if(!old&&j===opened)return;const{ok,...o}=old||{};x.g={...x.g,[k]:ok&&JSON.stringify(o)===j?old:p}}
 const reuse=x=>{const o={};for(const k in x.g||{}){const{ok,...p}=x.g[k];o[k]={...p,min:'',note:''}}return o};
 function sync(){if(!S.league)return;const o=S.match.opp,t=o.id&&tm(o.id);if(t){if(S.ui.tab==='league'){o.name=t.name;cpTeam(o,t)}else cpTeam(t,o)}stash()}
@@ -294,7 +294,7 @@ const zuHas=()=>zuT===S.ui.tpl+S.match.gid&&zuL.length>0;
 
 /* ---------- Oberfläche ---------- */
 const TABS={start:'Start',match:'Spiel',squad:'Kader',league:'Liga',club:'Verein'};
-const IC={zufall:'M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',frei:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9',text:'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
+const IC={gross:'M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7',klein:'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',zufall:'M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',frei:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9',text:'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
  inhalt:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',schrift:'M5 6V4h14v2M12 4v16M9 20h6',plus:'M12 5v14M5 12h14',check:'M5 13l4 4L19 7',stil:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',farbe:'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z',foto:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9h.01',format:'M7 3h10v18H7z',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 /* Aussehen der App: gilt für das Gerät, nicht für den Verein */
@@ -329,7 +329,9 @@ const lookUI=()=>`<h3>Design</h3><div class="looks">${Object.entries(LOOKS).map(
  <h3>Hintergrund</h3><div class="sug">${Object.entries(TONES).map(([k,v])=>`<button class="chip" data-a="tone" data-v="${k}" aria-pressed="${tone===k}">${tonePic(k)}${v}</button>`).join('')}</div>
  <h3>Farbe der App</h3><div class="sug sw"><button class="chip" data-a="accent" data-v="" aria-pressed="${!accent}">Vereinsfarbe</button>${ACCENTS.map(x=>`<button class="dot" style="background:${x}" data-a="accent" data-v="${x}" aria-label="Farbe ${x}" aria-pressed="${accent===x}"></button>`).join('')}<label class="up" for="accown">Eigene Farbe<input type="color" id="accown" data-accent value="${esc(accent||S.club.c[0])}"></label></div>`;
 const GROUPS={vor:['Vor dem Spiel','Vorher',['spieltag','aufstellung','anpfiff','absage']],live:['Während des Spiels','Live',['tor','wechsel','karte','halbzeit']],nach:['Nach dem Spiel','Danach',['endstand','motm','ergebnisse','tabelle']],team:['Rund ums Team','Team',['neu','geburtstag']]};
-let seg='vor',tool='inhalt';
+let seg='vor',tool='inhalt',gross=false,justGoal=null; // justGoal: das eben gezählte Tor, Änderungen im Bild gehören dazu
+const counted=()=>S.match.goals.includes(justGoal)||S.match.goals.some(x=>x.pid===S.ui.pid&&x.min===S.ui.min);
+const goalAdd=()=>counted()?'<p class="mute" style="margin:16px 0 8px">✓ Dieses Tor ist gezählt.</p><div class="row" style="margin-bottom:16px"><button class="btn alt" data-a="goalv">Nächstes Tor eintragen</button></div>':'<div class="row" style="margin:16px 0"><button class="btn" data-a="goal">Tor eintragen, Spielstand +1</button></div>';
 const TOOLS={inhalt:'Inhalt',text:'Text',stil:'Stil',farbe:'Farbe',schrift:'Schrift',foto:'Foto',format:'Format'};
 const thumb=(k,w=260)=>`<canvas data-th='{"tpl":"${k}","fmt":"story"}' data-w="${w}" width="${w}" height="${Math.round(w*16/9)}" aria-hidden="true"></canvas>`;
 const START={
@@ -480,7 +482,7 @@ edit(){const m=S.match,x=game(m.gid);return`<div class="row hd"><button class="b
  <h2>${x?'Spiel bearbeiten':'Neues Spiel'}</h2><div class="two"><section><h3 style="margin-top:0">Gegner</h3>${oppStrip()}${teamUI('opp',m.opp)}</section><section><h3 style="margin-top:0">Wann und wo</h3><div class="grid">${sel('home','match.home',opt('1','Heimspiel',m.home?1:0)+opt('0','Auswärtsspiel',m.home?1:0),0,'Wo')}${inp('comp','match.comp',m.comp,'Wettbewerb','maxlength="30" placeholder="21. Spieltag"')}${inp('date','match.date',m.date,'Datum','type="date"')}${inp('time','match.time',m.time,'Anstoß','type="time"')}${inp('venue','match.venue',m.venue,'Spielort','maxlength="40"')}</div><button class="btn" data-a="mdone" style="margin-top:20px">Fertig, zu den Bildern</button></section></div>`}};
 const VIEWS={
 setup(){const k=S.ui.step,m=S.match,nav=(t,b=1)=>`<div class="row" style="margin-top:22px"><button class="btn" data-a="next">${t}</button>${b?'<button class="btn alt" data-a="back">Zurück</button>':''}${before||k===1?`<button class="btn alt" data-a="cancel">${before?'Abbrechen':'Erst mit Beispiel ansehen'}</button>`:''}</div>`;
- return`<div style="max-width:640px;margin:auto"><p class="mute" style="margin-top:0">Schritt ${k} von 3</p>${k===1?`<h2>Wie heißt dein Verein?</h2>${teamUI('club',S.club)}<h3>Oder ganz schnell</h3><p class="mute">Lade ein Bildschirmfoto eurer Tabelle hoch, zum Beispiel von fussball.de. Dann sind dein Verein und alle Gegner auf einmal da.</p><div class="row" style="margin-bottom:14px">${scUp('Tabelle hochladen')}</div><p class="mute">Bekannte Vereine bringen ihre Farben mit. Für alle anderen liest die App sie aus dem Wappen.</p><h2 style="margin-top:28px">Wie soll die App aussehen?</h2>${lookUI()}<p class="mute">Das kannst du später in den Einstellungen ändern.</p>${nav('Weiter zum Kader',0)}`:
+ return`<div style="max-width:640px;margin:auto"><p class="mute" style="margin-top:0">Schritt ${k} von 3</p>${k===1?`<h2>Wie heißt dein Verein?</h2>${teamUI('club',S.club)}${nav('Weiter zum Kader',0)}<h3 style="margin-top:28px">Oder ganz schnell</h3><p class="mute">Lade ein Bildschirmfoto eurer Tabelle hoch, zum Beispiel von fussball.de. Dann sind dein Verein und alle Gegner auf einmal da.</p><div class="row" style="margin-bottom:14px">${scUp('Tabelle hochladen')}</div><p class="mute">Bekannte Vereine bringen ihre Farben mit. Für alle anderen liest die App sie aus dem Wappen.</p>`:
  k===2?`<h2>Wer spielt mit?</h2>${S.players.length?`<p>${S.players.length} Spieler eingetragen: ${esc(S.players.map(p=>last(p.name)).join(', '))}</p>`:''}${BULK(9)}<p class="mute">Kopiere die Liste einfach aus WhatsApp oder den Notizen. Fotos fügst du danach unter Kader hinzu.</p>${nav('Weiter zum Spiel')}`:
  `<h2>Was ist euer nächstes Spiel?</h2>${teamUI('opp',m.opp)}<div class="grid" style="margin-top:12px">${sel('home','match.home',opt('1','Heimspiel',m.home?1:0)+opt('0','Auswärtsspiel',m.home?1:0),0,'Wo')}${inp('date','match.date',m.date,'Datum','type="date"')}${inp('time','match.time',m.time,'Anstoß','type="time"')}${inp('venue','match.venue',m.venue,'Spielort','maxlength="40"')}${inp('comp','match.comp',m.comp,'Wettbewerb','maxlength="30" placeholder="Zum Beispiel Kreisliga A"')}</div>${nav('Fertig, Grafik ansehen')}`}</div>`},
 start(){const m=S.match;return(m.gid&&(m.date===today()||look==='dark'&&seg==='live')?`<button class="btn goalb" data-a="goalv">${ico('match')}Tor eintragen</button>`:'')+START[look]()},
@@ -488,9 +490,9 @@ goal(){return goalView()},
 make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  const th=(k,v,l,on,o)=>`<button class="th" data-a="ui" data-v="${k},${v}" aria-pressed="${on}"><canvas data-th='${JSON.stringify(o)}' aria-hidden="true"></canvas>${l}</button>`;
  const pan=(k,h)=>`<div role="tabpanel"${tool===k?'':' hidden'}>${h}</div>`;
- return`<div class="ed"><div class="edh"><button class="ic back" data-a="edback" aria-label="Zurück">${ico('back')}</button><div class="tp"><span>${t.n}</span>${ico('down')}<select id="tplsel" data-tpl="1" aria-label="Vorlage wählen">${Object.entries(TPL).map(([k,v])=>opt(k,v.n,u.tpl)).join('')}</select></div><button class="btn" data-a="save" id="savebtn">Speichern</button></div>
+ return`<div class="ed${gross?' gross':''}"><div class="edh"><button class="ic back" data-a="edback" aria-label="Zurück">${ico('back')}</button><div class="tp"><span>${t.n}</span>${ico('down')}<select id="tplsel" data-tpl="1" aria-label="Vorlage wählen">${Object.entries(TPL).map(([k,v])=>opt(k,v.n,u.tpl)).join('')}</select></div><button class="btn" data-a="save" id="savebtn">Speichern</button></div>
  <div class="edv"><canvas id="view" role="img" aria-label="Vorschau ${t.n}"${hasBg()?' data-a="fit" style="cursor:pointer"':''}></canvas></div>
- <div class="edz"><button class="chip" data-a="zufall" id="zubtn">${ico('zufall')}Zufall</button>${zuHas()?`<button class="chip zb" data-a="zurueck" id="zubk" aria-label="Vorheriges Design">${ico('undo')}</button>`:''}<button class="chip" data-a="free" id="freebtn">${ico('frei')}Frei gestalten</button></div>
+ <div class="edz"><button class="chip zg" data-a="gross" id="grossbtn" aria-pressed="${gross}" aria-label="${gross?'Vorschau kleiner':'Vorschau größer'}">${ico(gross?'klein':'gross')}</button><button class="chip" data-a="zufall" id="zubtn">${ico('zufall')}Zufall</button>${zuHas()?`<button class="chip zb" data-a="zurueck" id="zubk" aria-label="Vorheriges Design">${ico('undo')}</button>`:''}<button class="chip" data-a="free" id="freebtn">${ico('frei')}Frei gestalten</button></div>
  <div class="edp"><div class="pan" id="pan">
  ${pan('stil',t.lg?`<div class="strip">${Object.entries(TSTY).map(([k,v])=>th('tsty',k,v.n,styOf(u)===k,{tsty:k})).join('')}</div>`:`<div class="strip">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>${allBtn('style')}`)}
  ${pan('farbe',`<div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>${allBtn('way')}`)}
@@ -510,7 +512,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  ${has('lineup')?sel('viewsel','ui.view',opt('liste',STYLES[u.style].neu?'Liste mit Spielerfoto':'Liste',u.view)+opt('feld','Spielfeld',u.view)+opt('raster','Foto-Raster',u.view),0,'Darstellung'):''}
  ${inp('headin','ui.heads.'+u.tpl,u.heads[u.tpl]||'','Überschrift',`placeholder="${esc(t.head)}" maxlength="24"`)}
 </div>
- ${has('addgoal')?'<div class="row" style="margin:16px 0"><button class="btn" data-a="goal">Tor eintragen, Spielstand +1</button></div>':''}
+ ${has('addgoal')?goalAdd():''}
  ${has('score')?'<h3>Spielstand</h3>'+scoreUI():''}${u.tpl==='halbzeit'||u.tpl==='endstand'||has('addgoal')?'<h3>Torschützen</h3>'+goalsUI():''}
  ${has('lineup')?'<div style="margin-top:14px">'+lineUI()+'</div>':''}
  ${t.lg?`<div class="row" style="margin-top:16px"><button class="btn" data-a="lgo">${u.tpl==='tabelle'?'Tabelle bearbeiten':'Ergebnisse bearbeiten'}</button></div>`:''}${(S.sponsors||[]).length?`<div class="sug" style="margin-top:16px">${sponChip()}</div>`:''}
@@ -549,7 +551,9 @@ let animT;function enterAnim(same){const m=$('#main');clearTimeout(animT);m.clas
 // Kleiner Jubel beim Tor
 function cheer(){const d=document.createElement('div');d.className='cheer';d.setAttribute('aria-hidden','true');const c=['#ffffff',S.club.c[0],S.club.c[1]||'#ffd500','#ffd500'];d.innerHTML=`<b>${tr('Tor!')}</b>`+Array.from({length:36},(_,i)=>`<i style="left:${(i*37+7)%100}%;background:${esc(c[i%4])};animation-delay:${(i%9)*.05}s;-webkit-transform:rotate(${i*47}deg)"></i>`).join('');document.body.appendChild(d);setTimeout(()=>d.remove(),1900)}
 document.addEventListener('touchstart',()=>{},{passive:true}); // damit iPhones das Eindrücken der Knöpfe zeigen
-let toastT,undo;function toast(t,u){const e=$('#toast'),f=typeof u==='function';e.children[0].textContent=tr(t);e.children[1].textContent=tr(f?'Text kopieren':'Rückgängig');e.children[1].hidden=!u;undo=u;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,u?8000:4000)}
+let toastT,undo;function toast(t,u){const e=$('#toast'),f=typeof u==='function';e.children[0].textContent=tr(t);e.children[1].textContent=tr(f?'Text kopieren':'Rückgängig');e.children[1].hidden=!u;undo=u;e.hidden=false;clearTimeout(toastT);e.classList.toggle('info',!u);toastAt=Date.now();toastT=setTimeout(()=>e.hidden=true,u?6000:2500)}
+// Eine Meldung verschwindet beim nächsten Antippen, damit sie nichts verdeckt
+let toastAt=0;document.addEventListener('click',e=>{const t=$('#toast');if(!t.hidden&&Date.now()-toastAt>400&&!t.contains(e.target))t.hidden=true},true);
 $('#toast').children[1].onclick=()=>{if(typeof undo==='function')return undo();S=undo;if(S.ui.tab==='match'&&mview!=='list')mview=game(S.match.gid)?'game':'list';opened=JSON.stringify(picNow());$('#toast').hidden=true;done()};
 const snap=()=>JSON.parse(JSON.stringify(S));
 const done=()=>{adopt();save();ui()};
@@ -614,7 +618,8 @@ tone(v){tone=v;keepLook()},
 accent(v){accent=v;keepLook()},
 setlang(v){if(v!==LANG)ACT.lang()},
 seg(v){seg=v;ui()},
-tool(v){tool=v;ui()},
+tool(v){if(v===tool)gross=!gross;else{tool=v;gross=false}ui()},
+gross(){gross=!gross;ui()},
 lang(){const sm=S.sample&&[['venue','Heimstadion'],['comp','20. Spieltag']].filter(([k,v])=>S.match[k]===tr(v));LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}if(sm){const same=S.club.venue===S.match.venue;sm.forEach(([k,v])=>S.match[k]=tr(v));if(same)S.club.venue=S.match.venue}trPage();$('#toast').hidden=true;done()},
 cut(w){const t=T_(w);const src=t.crestRaw||t.crest;ready(src).then(im=>cutOpen(w,src,t.crestRaw&&t.crestCut,im)).catch(()=>toast('Das Wappen lässt sich nicht öffnen.'))},
 man(id){manAsk(id,true)},
@@ -648,7 +653,7 @@ goalv(){adopt();if(!S.match.gid)return toast('Lege zuerst ein Spiel an.');qmin=m
 goalx(){ACT.edback()},
 qm(n){qmin=String(Math.max(1,Math.min(130,(parseInt(qmin)||0)+ +n)));$('#qmin').value=qmin},
 qg(id){const o=snap(),m=S.match,sc=()=>m.home?m.us+':'+m.them:m.them+':'+m.us;if(id==='them'){m.them++;done();return toast(tr('Es steht ')+sc()+'.',o)}m.us++;if(id==='-'){done();cheer();return toast(tr('Es steht ')+sc()+'.',o)}
- m.goals.push({pid:id,min:qmin});m.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));sync();enter('tor');Object.assign(S.ui,{tab:'make',pid:id,min:qmin,assist:'',note:''});tool='inhalt';done();scrollTo(0,0);cheer();toast(tr('Tor! Es steht ')+sc()+'.',o)},
+ const tor={pid:id,min:qmin};m.goals.push(tor);m.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));sync();enter('tor');justGoal=tor;Object.assign(S.ui,{tab:'make',pid:id,min:qmin,assist:'',note:''});tool='inhalt';done();scrollTo(0,0);cheer();toast(tr('Tor! Es steht ')+sc()+'.',o)},
 lv(v){adopt();lview=v;edit=ng=null;tedit=pair='';crestCols=null;if(S.ui.tab!=='league')S.ui.tab='league';done();scrollTo(0,0)},
 lgo(){sync();const t=S.ui.tpl;if(t==='ergebnisse'&&roundNow())rsel=roundNow().id;S.ui.tab='league';ACT.lv(t==='tabelle'?'table':'res')},
 te(v){tedit=tedit===v?'':v;ui()},
@@ -667,7 +672,7 @@ delr(i){const o=snap();rounds().find(r=>r.id===rsel).g.splice(+i,1);done();toast
 rimg(){S.ui.rid=rsel;ACT.ui('tpl,ergebnisse')},
 spo(){S.sponoff=!S.sponoff;done()},spd(){S.spondark=!S.spondark;done()},
 delsp(id){const o=snap();S.sponsors=S.sponsors.filter(x=>x.id!==id);done();toast('Logo gelöscht.',o)},
-goal(){const u=S.ui;if(!P_(u.pid))return toast('Lege zuerst einen Spieler an.');const o=snap();S.match.goals.push({pid:u.pid,min:u.min});S.match.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));S.match.us++;done();cheer();toast('Tor eingetragen.',o)},
+goal(){const u=S.ui;if(!P_(u.pid))return toast('Lege zuerst einen Spieler an.');const o=snap(),tor={pid:u.pid,min:u.min};justGoal=tor;S.match.goals.push(tor);S.match.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));S.match.us++;done();cheer();toast('Tor eingetragen.',o)},
 delgoal(v){const o=snap();S.match.goals.splice(+v,1);S.match.us=Math.max(0,S.match.us-1);done();toast('Tor gelöscht.',o)},
 opp(id){const o=snap(),t=tm(id),old=S.match.opp.id;if(old===id){S.match.opp.name=t.name;return done()}if(old)S.match.opp.name=tm(old).name;crestCols=null;oppTo(t);done();if(old)toast('Gegner geändert.',o)},
 open(id){adopt();if(S.ui.tab==='make'){openGame(game(id));return done()}openGame(game(id));S.ui.tab='match';mview='game';edit=ng=null;crestCols=null;done();scrollTo(0,0)},
@@ -731,6 +736,7 @@ const set=(e)=>{const t=e.target,d=t.dataset;
   if(x){const us=(k==='x')===x.home,o=x.id===S.match.gid?S.match:x,both=int($('#rx'+i).value)!=null&&int($('#ry'+i).value)!=null;o[us?'us':'them']=v||0;x[us?'us':'them']=v||0;if(both)x.fin=1;else delete x.fin}else q[k]=v;return save()}
  if(d.s){let[a,b,c]=d.s.split('.'),v=t.value;const o=a==='ui'?S.ui:a==='match'?S.match:a==='p'?P_(edit):a==='league'?S.league:a==='ng'?ng:T_(a);
   if(b==='home'||b==='photo')v=v==='1';if(b==='zoom'||b==='oy')v=+v;if(c)o[b][c]=v;else o[b]=v;
+  if(a==='ui'&&(b==='pid'||b==='min')&&S.match.goals.includes(justGoal)){justGoal[b]=v;if(b==='min'&&e.type==='change')setTimeout(()=>{if(!document.activeElement||!document.activeElement.dataset.s){S.match.goals.sort((x,y)=>parseInt(x.min)-parseInt(y.min));done()}},60)}
   if(d.s==='match.venue'){if(S.match.home)S.club.venue=v;else if(tm(S.match.opp.id))tm(S.match.opp.id).venue=v}
   if(d.s==='team.venue'&&S.match.opp.id===edit&&!S.match.home)S.match.venue=v;
   if(d.s==='match.home')venueFor();
