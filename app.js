@@ -39,7 +39,8 @@ const modeOf=(t,u=S.ui)=>u.mode&&u.mode[t]||(TPL[t].lg?'bild':u.style==='voll'&&
 const bgId=(t,u=S.ui)=>{const i=u.bg&&u.bg[t];return i&&(MOTIFS[i]||(S.bgs||[]).some(b=>b.id===i))?i:'stadion'};
 // Hintergründe aus dem eigenen Wappen: einmal groß, einmal als Muster. Ohne hochgeladenes Wappen das Schild in Vereinsfarben.
 const crestBg={};
-function bgPic(k){if(k!=='wappen'&&k!=='muster')return motif(k);
+const motifSrc=k=>MOTIF_FOTOS.includes(k)?'bg/'+k+'.jpg':'';
+function bgPic(k){if(motifSrc(k))return img(motifSrc(k));if(k!=='wappen'&&k!=='muster')return motif(k);
  const t=team(S.club),key=JSON.stringify([t.c,t.s,S.club.crest,!!t.img]);if(crestBg[k]&&crestBg[k].key===key)return crestBg[k].c;
  const c=document.createElement('canvas'),W=c.width=1200,H=c.height=1600,old=[g,P,D,EC],a=t.c[0];g=c.getContext('2d');P={bg:a,fg:'#fff',ac:'#fff',glow:a};D={};EC='';
  const q=g.createLinearGradient(0,0,W*.4,H);q.addColorStop(0,mix(a,'#ffffff',.14));q.addColorStop(.5,a);q.addColorStop(1,mix(a,'#000000',.55));g.fillStyle=q;g.fillRect(0,0,W,H);
@@ -702,7 +703,7 @@ delp(v){const o=snap();edit=null;S.players=S.players.filter(p=>p.id!==v);S.match
 clearp(){const o=snap();S.players=S.players.filter(p=>!/^p\d+$/.test(p.id));S.match.goals=[];S.match.lineup=S.match.lineup.map(i=>P_(i)?i:'');S.sample=false;fill();done();toast('Beispielspieler gelöscht.',o)},
 nophoto2(id){const o=snap();P_(id).photo2='';done();toast('Foto entfernt.',o)},
 nophoto(){const o=snap();Object.assign(P_(edit),{photo:'',cut:false,raw:'',at:null});done();toast('Foto entfernt.',o)},
-async save(){const c=document.createElement('canvas');await Promise.all([...(S.sponsors||[]).map(x=>x.src),...(TPL[S.ui.tpl].lg?S.league.teams.map(t=>t.crest):[]),S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(S.ui.tpl))?.src,P_(S.ui.pid)?.photo,P_(S.ui.pid)?.photo2,P_(S.ui.pid2)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
+async save(){const c=document.createElement('canvas');await Promise.all([...(S.sponsors||[]).map(x=>x.src),...(TPL[S.ui.tpl].lg?S.league.teams.map(t=>t.crest):[]),S.club.crest,S.match.opp.crest,(S.bgs||[]).find(b=>b.id===bgId(S.ui.tpl))?.src||motifSrc(bgId(S.ui.tpl)),P_(S.ui.pid)?.photo,P_(S.ui.pid)?.photo2,P_(S.ui.pid2)?.photo,...S.match.lineup.map(i=>P_(i)?.photo)].map(s=>s&&!imgs.get(s)?.ok?ready(s):0));render(c,S.ui,1080);
  const name=[S.ui.tpl,S.club.short||'team',S.ui.fmt].join('-').toLowerCase().replace(/[^a-z0-9-]/g,'')+'.png';
  const bin=atob(c.toDataURL('image/png').split(',')[1]),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const blob=new Blob([buf],{type:'image/png'}); // toBlob wartet nach einem Tippen teils Sekunden
  if(dl)try{await dl.save({filename:name,data:blob});picOk();return toast('Bild gespeichert.',()=>capCopy())}catch{}

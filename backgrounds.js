@@ -1,5 +1,7 @@
 // Hintergrundbilder: drei gezeichnete Motive und das Einmischen in die Vereinsfarbe.
-const MOTIFS={stadion:'Stadion',fans:'Fans',rasen:'Rasen',wappen:'Wappen',muster:'Wappen-Muster'}; // die beiden letzten zeichnet app.js aus dem Vereinswappen
+// Fotos aus bg/ (mit KI erzeugt, ohne Personen und Logos)
+const MOTIF_FOTOS=['flutlicht','dorfplatz','kabine','rauch','ball','tunnel'];
+const MOTIFS={flutlicht:'Flutlicht',dorfplatz:'Dorfplatz',kabine:'Kabine',rauch:'Rauch',ball:'Ball',tunnel:'Tunnel',stadion:'Stadion',fans:'Fans',rasen:'Rasen',wappen:'Wappen',muster:'Wappen-Muster'}; // die beiden letzten zeichnet app.js aus dem Vereinswappen
 const motifCache={};
 function motif(k){
  if(motifCache[k])return motifCache[k];
