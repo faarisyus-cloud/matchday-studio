@@ -81,3 +81,21 @@ function scColors(d,soft){const B={};let n=0;const add=(k,p,w)=>{const b=B[k]||(
 function scCrests(d,W,H,o){const l=o.rows.map(r=>scCrest(d,W,H,r,o.left,o.pitch)),f=l.map((b,i)=>b&&{x:b.x+b.w/2,y:b.y+b.h/2-o.rows[i].y,w:b.w,h:b.h}).filter(Boolean);if(f.length<3||f.length<l.length*.5)return l;
  const m=k=>scMed(f.map(b=>b[k])),x=m('x'),y=m('y'),w=m('w'),h=m('h');return l.map((b,i)=>{if(b&&Math.abs(b.x+b.w/2-x)<w*.3)return b;const q={x:Math.max(0,Math.round(x-w/2)),y:Math.round(o.rows[i].y+y-h/2),w:Math.round(w),h:Math.round(h)};if(q.y<0||q.y+q.h>H)return null;
   let a=0,s=0,n=0;for(let v=q.y;v<q.y+q.h;v+=2)for(let u=q.x;u<q.x+q.w;u+=2){const p=(v*W+u)*4,g=d[p]+d[p+1]+d[p+2];a+=g;s+=g*g;n++}return s/n-(a/n)*(a/n)>150?q:null})}
+// Spielplan (Karten wie bei FUSSBALL.DE: links oben der Gastgeber, darunter der Gast, rechts Datum und Uhrzeit, darüber der Wettbewerb)
+const scMonths=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
+function scPlan(words,W,now){
+ const w=words.filter(q=>q.c>20&&q.t).map(q=>({...q,yc:(q.y0+q.y1)/2})),days=[];
+ for(const q of w){const m=/(?:^|\D)(\d{1,2})[.,](\d{1,2})(?:[.,](\d{2}|\d{4}))?[.,]?$/.exec(q.t);if(!m||q.x0<W*.55)continue;const day=+m[1],mon=+m[2];if(day<1||day>31||mon<1||mon>12||days.some(d=>Math.abs(d.yc-q.yc)<(q.y1-q.y0)))continue;days.push({day,mon,year:m[3]?+(m[3].length===2?'20'+m[3]:m[3]):0,yc:q.yc,x0:q.x0,x1:q.x1,h:q.y1-q.y0})}
+ days.sort((a,b)=>a.yc-b.yc);
+ for(const d of days){const t=w.filter(q=>/^\d{1,2}[:.]\d{2}(uhr)?$/i.test(q.t)&&q.yc>d.yc+d.h*.6&&q.yc<d.yc+d.h*3&&q.x1>d.x0-W*.02&&q.x0<d.x1+W*.02).sort((a,b)=>a.yc-b.yc)[0];if(t){const[h,m]=t.t.replace(/uhr/i,'').split(/[:.]/).map(Number);if(h<24&&m<60){d.time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');d.u=t.yc-d.yc}}}
+ const u=scMed(days.map(d=>d.u).filter(Boolean))||W*.033,x0=Math.min(...days.map(d=>d.x0)),heads=[];
+ for(const q of w){const m=scMonths.indexOf(q.t.toLowerCase())+1,y=m&&w.find(z=>/^20\d\d$/.test(z.t)&&Math.abs(z.yc-q.yc)<q.y1-q.y0&&z.x0>q.x0);if(y)heads.push({m,y:+y.t,yc:q.yc})}
+ const cards=days.map(d=>{const mid=d.yc+u/2,l=w.filter(q=>Math.abs(q.yc-mid)<u*1.7&&q.x1<x0-W*.01&&!(q.x0>W*.55&&/^(mo|di|mi|do|fr|sa|so)\b[.,]*$/i.test(q.t)));return{d,mid,top:l.filter(q=>q.yc<mid),bot:l.filter(q=>q.yc>=mid)}});
+ // Alle Namen beginnen an derselben Kante: was links davon steht, ist das Wappen
+ const starts=cards.flatMap(c=>[c.top,c.bot]).map(l=>(l.filter(q=>/\p{L}{2}/u.test(q.t)&&q.x0>W*.07).sort((a,b)=>a.x0-b.x0)[0]||{}).x0).filter(v=>v!=null),left=(scMode(starts,W*.012)||{}).v;
+ const name=l=>scName(l.filter(q=>q.x0>=left-W*.012).sort((a,b)=>a.x0-b.x0)).replace(/^v(?=f[BLR]\b)/i,'V'),games=[];let cut=0;
+ for(const c of cards){const a=left!=null?name(c.top):'',b=left!=null?name(c.bot):'',d=c.d;if(!/\p{L}{2}/u.test(a)||!/\p{L}{2}/u.test(b)){cut++;continue}
+  let year=d.year||([...heads].reverse().find(h=>h.yc<d.yc&&h.m===d.mon)||heads.find(h=>h.m===d.mon)||{}).y;if(!year){const n=now||new Date();year=n.getFullYear();if(new Date(year,d.mon-1,d.day)<n-120*864e5)year++}
+  const comp=scName(w.filter(q=>q.yc>c.mid-u*3.4&&q.yc<c.mid-u*1.8&&q.x1<x0-W*.01).sort((p,q)=>p.x0-q.x0)),y=l=>scMed(l.map(q=>q.yc));
+  games.push({a,b,ya:y(c.top),yb:y(c.bot),date:[year,d.mon,d.day].map(v=>String(v).padStart(2,'0')).join('-'),time:d.time||'',comp:/\p{L}{3}/u.test(comp)?comp.slice(0,30):''})}
+ return{games,cut,left,edge:left-u*.25,pitch:u*2}}
