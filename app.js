@@ -543,7 +543,7 @@ lteams(){const l=S.league,now=today(),gs=[...l.games].sort((a,b)=>(a.date||'9')<
 club(){return`<div class="two"><section><h2>Dein Verein</h2><p class="mute">Tippe den Namen ein und wähle deinen Verein, dann kommen die Farben von selbst. Steht er nicht in der Liste, lade das Wappen hoch: Die App liest die Farben daraus.</p>${teamUI('club',S.club)}${sponUI()}</section>
  <section><h2>So sehen deine Designs aus</h2><div class="strip">${Object.keys(STYLES).slice(0,4).map((k,i)=>`<button class="th" data-a="go" data-v="${k},${i%ways_().length}"><canvas data-th='${JSON.stringify({style:k,way:i%ways_().length,tpl:'tor',fmt:'story'})}' style="height:230px"></canvas>${STYLES[k].n}</button>`).join('')}</div><p class="mute">Verein, Kader und Fotos bleiben auf diesem Gerät. Fotos und Wappen brauchst du mit Erlaubnis, bei Kindern die der Eltern.</p></section></div>`},
 settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}<p class="mute">Deine Grafiken bleiben gleich, nur die App sieht anders aus.</p><div class="row" style="margin-top:20px"><button class="btn alt" data-a="intro">Einleitung ansehen</button></div><h2 style="margin-top:28px">Sprache</h2><div class="row">${[['de','Deutsch'],['en','English']].map(([k,v])=>`<button class="chip" data-a="setlang" data-v="${k}" aria-pressed="${LANG===k}">${v}</button>`).join('')}</div></section>
- <section><h2>Daten</h2><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
+ ${appUI()}<section><h2>Daten</h2><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
 let shown='';
 function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+tone+accent+seg+mview+lview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
  if(same){document.querySelectorAll(Q).forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('#pan'))$('#pan').scrollTop=ps||0}
@@ -623,6 +623,7 @@ setlang(v){if(v!==LANG)ACT.lang()},
 seg(v){seg=v;ui()},
 tool(v){if(v===tool)gross=!gross;else{tool=v;gross=false}ui()},
 gross(){gross=!gross;ui()},
+einbau(){if(!einbau)return;einbau.prompt();einbau=null;ui()},
 bggr(v){bggr=v;ui()},
 lang(){const sm=S.sample&&[['venue','Heimstadion'],['comp','20. Spieltag']].filter(([k,v])=>S.match[k]===tr(v));LANG=LANG==='de'?'en':'de';try{localStorage.setItem('lang',LANG)}catch(e){}if(sm){const same=S.club.venue===S.match.venue;sm.forEach(([k,v])=>S.match[k]=tr(v));if(same)S.club.venue=S.match.venue}trPage();$('#toast').hidden=true;done()},
 cut(w){const t=T_(w);const src=t.crestRaw||t.crest;ready(src).then(im=>cutOpen(w,src,t.crestRaw&&t.crestCut,im)).catch(()=>toast('Das Wappen lässt sich nicht öffnen.'))},
@@ -781,6 +782,14 @@ async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)retu
 let demoS=null;
 function introPic(cv,o,w){const keep=S;demoS=demoS&&demoS.l===LANG?demoS:{l:LANG,s:{...sample(),bgs:[],bgset:Object.fromEntries(MOTIF_FOTOS.map(k=>[k,{tint:.25}]))}};S=demoS.s;try{render(cv,{...S.ui,mode:{},bg:{},ty:{},fx:{},heads:{},...o},w)}finally{S=keep}}
 const intro=()=>{const go=()=>introOpen(introPic,()=>{scrollTo(0,0);ui()},()=>{ACT.lang();go()});(document.fonts&&document.fonts.load?Promise.all(['400 40px Anton','700 40px "Barlow Condensed"','600 40px Barlow','800 40px Inter'].map(f=>document.fonts.load(f).catch(()=>{}))):Promise.resolve()).then(()=>Promise.all([...Object.values(DEMO_FOTOS),...MOTIF_FOTOS.map(motifSrc)].map(ready))).then(go,go)};
+
+/* ---------- Als App: auf den Home-Bildschirm und ohne Internet ---------- */
+if('serviceWorker'in navigator&&(location.protocol==='https:'||localStorage.getItem('swtest')))navigator.serviceWorker.register('sw.js').catch(()=>{});
+let einbau=null; // Android und Chrome bieten das Installieren selbst an, das iPhone nicht
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();einbau=e;if(S&&S.ui.tab==='settings')ui()});
+const alsApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const appUI=()=>alsApp()?'':`<section><h2>Als App aufs Handy</h2>${einbau?'<div class="row" style="margin-bottom:10px"><button class="btn" data-a="einbau">App installieren</button></div>':''}
+<p class="mute">iPhone: Öffne diese Seite in Safari, tippe auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“.</p><p class="mute">Android: Tippe im Browser auf die drei Punkte und dann auf „App installieren“.</p><p class="mute">Die App startet dann auch ohne Internet. Freisteller und Tabellen-Scanner brauchst du dafür einmal mit Internet.</p><p class="mute"><b>Wichtig beim iPhone:</b> Die neue App startet leer. Speichere vorher unter „Daten“ eine Sicherung und lade sie in der neuen App.</p></section>`;
 
 /* ---------- Start ---------- */
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
