@@ -363,6 +363,7 @@ const teamUI=(who,c)=>`${inp(who+'name',who+'.name',c.name,who==='club'?'Vereins
 const byAbc=()=>[...S.league.teams].sort((a,b)=>a.name.localeCompare(b.name,'de'));
 const oppStrip=()=>S.league.teams.length>1?`<div class="strip">${byAbc().map(t=>`<button class="tile" data-a="opp" data-v="${t.id}" aria-pressed="${S.match.opp.id===t.id}">${crv(t.id,56)}<span>${esc(t.name)}</span></button>`).join('')}</div>`:'<p class="mute">Unter Liga trägst du alle Gegner einmal ein. Danach tippst du sie hier nur noch an.</p>';
 let ng=null; // Formular für ein neues Spiel im Spielplan
+let byHand=false; // Einrichtung: nächstes Spiel von Hand
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
 const gameRow=x=>{const t=tm(x.tid),en=LANG!=='de',d=x.date?new Date(x.date+'T12:00').toLocaleDateString(en?'en-GB':'de-DE',{weekday:'short',day:'numeric',month:'short'}):tr('Ohne Datum'),on=S.match.gid===x.id;
  return`<div class="pl"><span class="pic">${crv(t.id,48)}</span><button data-a="open" data-v="${x.id}"${on?' aria-current="true"':''}>${esc(tr(x.home?'gegen ':'bei ')+t.name)}<br><span class="mute">${esc([d,x.time&&x.time+(en?'':' Uhr'),played(x)&&(x.home?x.us+':'+x.them:x.them+':'+x.us),on&&tr('geöffnet')].filter(Boolean).join(', '))}</span></button><button class="ic" data-a="delgame" data-v="${x.id}" aria-label="Spiel löschen">×</button></div>`};
@@ -485,10 +486,20 @@ game(){const x=game(S.match.gid);if(!x)return MATCH.list();const end=over(x);
 edit(){const m=S.match,x=game(m.gid);return`<div class="row hd"><button class="btn alt bk" data-a="mv" data-v="${x?'game':'list'}">${ico('back')}Zurück</button></div>
  <h2>${x?'Spiel bearbeiten':'Neues Spiel'}</h2><div class="two"><section><h3 style="margin-top:0">Gegner</h3>${oppStrip()}${teamUI('opp',m.opp)}</section><section><h3 style="margin-top:0">Wann und wo</h3><div class="grid">${sel('home','match.home',opt('1','Heimspiel',m.home?1:0)+opt('0','Auswärtsspiel',m.home?1:0),0,'Wo')}${inp('comp','match.comp',m.comp,'Wettbewerb','maxlength="30" placeholder="21. Spieltag"')}${inp('date','match.date',m.date,'Datum','type="date"')}${inp('time','match.time',m.time,'Anstoß','type="time"')}${inp('venue','match.venue',m.venue,'Spielort','maxlength="40"')}</div><button class="btn" data-a="mdone" style="margin-top:20px">Fertig, zu den Bildern</button></section></div>`}};
 const VIEWS={
-setup(){const k=S.ui.step,m=S.match,nav=(t,b=1)=>`<div class="row" style="margin-top:22px"><button class="btn" data-a="next">${t}</button>${b?'<button class="btn alt" data-a="back">Zurück</button>':''}${before||k===1?`<button class="btn alt" data-a="cancel">${before?'Abbrechen':'Erst mit Beispiel ansehen'}</button>`:''}</div>`;
- return`<div style="max-width:640px;margin:auto"><p class="mute" style="margin-top:0">Schritt ${k} von 3</p>${k===1?`<h2>Wie heißt dein Verein?</h2>${teamUI('club',S.club)}${nav('Weiter zum Kader',0)}<h3 style="margin-top:28px">Oder ganz schnell</h3><p class="mute">Lade ein Bildschirmfoto eurer Tabelle hoch, zum Beispiel von fussball.de. Dann sind dein Verein und alle Gegner auf einmal da.</p><div class="row" style="margin-bottom:14px">${scUp('Tabelle hochladen')}</div><p class="mute">Bekannte Vereine bringen ihre Farben mit. Für alle anderen liest die App sie aus dem Wappen.</p>`:
- k===2?`<h2>Wer spielt mit?</h2>${S.players.length?`<p>${S.players.length} Spieler eingetragen: ${esc(S.players.map(p=>last(p.name)).join(', '))}</p>`:''}${BULK(9)}<p class="mute">Kopiere die Liste einfach aus WhatsApp oder den Notizen. Fotos fügst du danach unter Kader hinzu.</p>${nav('Weiter zum Spiel')}`:
- `<h2>Was ist euer nächstes Spiel?</h2>${teamUI('opp',m.opp)}<div class="grid" style="margin-top:12px">${sel('home','match.home',opt('1','Heimspiel',m.home?1:0)+opt('0','Auswärtsspiel',m.home?1:0),0,'Wo')}${inp('date','match.date',m.date,'Datum','type="date"')}${inp('time','match.time',m.time,'Anstoß','type="time"')}${inp('venue','match.venue',m.venue,'Spielort','maxlength="40"')}${inp('comp','match.comp',m.comp,'Wettbewerb','maxlength="30" placeholder="Zum Beispiel Kreisliga A"')}</div>${nav('Fertig, Grafik ansehen')}`}</div>`},
+// Einrichtung in drei Schritten: Tabelle, Spielplan, Kader. Alles geht per Bildschirmfoto, alles lässt sich überspringen oder tippen
+setup(){const k=S.ui.step,m=S.match,l=S.league,nav=(t,back=1)=>`<div class="row snav"><button class="btn" data-a="next">${t}</button>${back?'<button class="btn alt" data-a="back">Zurück</button>':''}</div>${before||k===1?`<div class="row" style="margin-top:4px"><button class="btn alt" data-a="cancel">${before?'Abbrechen':'Erst mit Beispiel ansehen'}</button></div>`:''}`,
+ got=t=>`<p class="got">${ico('check')}<span>${esc(t)}</span></p>`,quick=(t,btn)=>`<div class="quick"><p>${t}</p>${btn}</div>`,
+ hand=byHand||!l.games.length&&!!m.opp.name,nx=[...l.games].filter(x=>x.date>=today()&&!played(x)).sort(byWhen)[0];
+ return`<div style="max-width:640px;margin:auto"><p class="mute" style="margin-top:0">Schritt ${k} von 3</p>${k===1?`<h2>Wie heißt dein Verein?</h2>
+ ${l.teams.length?got(tr('# Gegner sind eingetragen.').replace('#',l.teams.length)):quick('Am schnellsten geht es mit einem Bildschirmfoto eurer Tabelle: Verein, Gegner, Wappen und Farben sind dann da.',scUp('Tabelle hochladen'))}
+ ${teamUI('club',S.club)}${nav('Weiter zum Spielplan',0)}`:
+ k===2?`<h2>Wann spielt ihr?</h2>
+ ${l.games.length?got(tr('# Spiele sind eingetragen.').replace('#',l.games.length))+(nx?`<p>${esc(tr('Nächstes Spiel')+': '+tr(nx.home?'gegen ':'bei ')+tm(nx.tid).name+', '+new Date(nx.date+'T12:00').toLocaleDateString(LANG==='de'?'de-DE':'en-GB',{weekday:'short',day:'numeric',month:'short'})+(nx.time?', '+nx.time:''))}</p>`:'')+`<div class="row">${plUp('Weiteres Bild')}</div>`:
+ quick('Mach ein Bildschirmfoto vom Spielplan, zum Beispiel bei FUSSBALL.DE: Alle Spiele mit Datum und Uhrzeit sind dann eingetragen.',plUp('Spielplan hochladen'))+(hand?`<h3>Nächstes Spiel</h3>${teamUI('opp',m.opp)}<div class="grid" style="margin-top:12px">${sel('home','match.home',opt('1','Heimspiel',m.home?1:0)+opt('0','Auswärtsspiel',m.home?1:0),0,'Wo')}${inp('date','match.date',m.date,'Datum','type="date"')}${inp('time','match.time',m.time,'Anstoß','type="time"')}${inp('venue','match.venue',m.venue,'Spielort','maxlength="40"')}${inp('comp','match.comp',m.comp,'Wettbewerb','maxlength="30" placeholder="Zum Beispiel Kreisliga A"')}</div>`:'<div class="row"><button class="btn alt" data-a="byhand">Nächstes Spiel von Hand eintragen</button></div>')}
+ ${nav(l.games.length||hand?'Weiter zum Kader':'Überspringen')}`:
+ `<h2>Wer spielt mit?</h2>
+ ${S.players.length?got(tr('# Spieler im Kader').replace('#',S.players.length)+': '+S.players.map(p=>last(p.name)).join(', '))+`<div class="row">${luUp('Weiteres Bild')}</div>`:quick('Mach ein Bildschirmfoto vom Kader oder einer Aufstellung bei FUSSBALL.DE oder Transfermarkt: Die Spieler sind dann angelegt.',luUp('Kader hochladen'))}
+ <div style="margin-top:16px">${BULK(5)}</div><p class="mute">Oder kopiere die Liste einfach aus WhatsApp oder den Notizen. Fotos fügst du danach unter Kader hinzu.</p>${nav('Fertig')}`}</div>`},
 start(){const m=S.match,tor=m.gid&&(m.date===today()||look==='dark'&&seg==='live');return bakUI()+nextUI()+(m.opp.name?`<div class="akt">${tor?`<button class="btn goalb" data-a="goalv">${ico('match')}Tor eintragen</button>`:''}<button class="btn alt pkk" data-a="paket">Spieltag-Paket</button></div>`:'')+START[look]()},
 goal(){return goalView()},
 make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
@@ -726,7 +737,7 @@ function luPut(){const rows=sc.rows.filter(r=>r.name.trim());if(!rows.length)ret
   if(!r.bench)ids.push(p.id);if(r.capt)capt=p.id}
  S.players.sort((a,b)=>(+a.no||999)-(+b.no||999));
  if(sc.start&&sc.line&&ids.length){S.match.lineup=ids.slice(0,11);if(capt)S.match.capt=capt}
- const lined=sc.start&&sc.line;fill();scClose();S.ui.tab='squad';edit=null;done();scrollTo(0,0);toast((!add?tr('Der Kader ist aktuell.'):add===1?tr('1 Spieler neu im Kader.'):tr('# Spieler neu im Kader.').replace('#',add))+(lined?' '+tr('Die Aufstellung steht.'):''),o)}
+ const lined=sc.start&&sc.line,setup=S.ui.tab==='setup';fill();scClose();if(!setup)S.ui.tab='squad';edit=null;done();if(!setup)scrollTo(0,0);toast((!add?tr('Der Kader ist aktuell.'):add===1?tr('1 Spieler neu im Kader.'):tr('# Spieler neu im Kader.').replace('#',add))+(lined?' '+tr('Die Aufstellung steht.'):''),setup?null:o)}
 
 const scCol=r=>{const[a,b,c]=r.cols||[];return a?[a,b||'#ffffff',...(c?[c]:[])]:[...NEUTRAL]};
 function scClose(){const b=sc&&sc.st==='busy';sc=null;$('#scan').hidden=true;$('#scan').innerHTML='';document.body.style.overflow='';if(b)scEnd()}
@@ -784,10 +795,11 @@ fitreset(){const i=bgId(S.ui.tpl);if(S.bgset)delete S.bgset[i];document.activeEl
 mode(v){(S.ui.mode=S.ui.mode||{})[S.ui.tpl]=v;done()},
 bg(v){(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=v;done()},
 delbg(){const o=snap(),i=bgId(S.ui.tpl);S.bgs=S.bgs.filter(b=>b.id!==i);if(S.bgset)delete S.bgset[i];done();toast('Foto gelöscht.',o)},
-setup(){before=snap();const b=blank();S=b;crestCols=null;fill();done();scrollTo(0,0)},
-next(){const u=S.ui;$('#toast').hidden=true;if(u.step===1&&!S.club.name.trim()){toast('Trage zuerst den Vereinsnamen ein.');return $('#clubname').focus()}if(u.step===2){addLines();fill()}crestCols=null;
- if(u.step<3)u.step++;else{u.tab='make';before=null}done();scrollTo(0,0);if(u.tab==='make')toast('Dein Verein ist angelegt.')},
-back(){$('#toast').hidden=true;if(S.ui.step===2)addLines();S.ui.step--;crestCols=null;done();scrollTo(0,0)},
+byhand(){byHand=true;ui()},
+setup(){before=snap();byHand=false;const b=blank();S=b;crestCols=null;fill();done();scrollTo(0,0)},
+next(){const u=S.ui;$('#toast').hidden=true;if(u.step===1&&!S.club.name.trim()){toast('Trage zuerst den Vereinsnamen ein.');return $('#clubname').focus()}const end=u.step===3;if(end){addLines();fill()}crestCols=null;
+ if(!end)u.step++;else{u.tab=S.match.opp.name?'make':'start';before=null}done();scrollTo(0,0);if(end)toast('Dein Verein ist angelegt.')},
+back(){$('#toast').hidden=true;if(S.ui.step===3){addLines();fill()}S.ui.step--;crestCols=null;done();scrollTo(0,0)},
 cancel(){S=before||sample();before=null;fill();done();scrollTo(0,0)},
 async backup(){const data=new Blob([JSON.stringify(S)],{type:'application/json'});if(!window.claude){if(await out('matchday-sicherung.json',data)===true){bakDone();ui()}return}if(!dl)return toast('Sichern geht nur, wenn du die App bei Claude angemeldet öffnest.');try{await dl.save({filename:'matchday-sicherung.json',data});toast('Sicherung gespeichert.')}catch{toast('Die Sicherung wurde nicht gespeichert.')}},
 tab(v){adopt();sync();mview='list';S.league.teams=S.league.teams.filter(t=>t.name.trim()||t.id===S.match.opp.id||S.league.games.some(x=>x.tid===t.id));S.ui.tab=v;edit=null;ng=null;crestCols=null;done();scrollTo(0,0)},
