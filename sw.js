@@ -3,7 +3,7 @@
    Ändert sich etwas in cutout/ oder ocr/, den Namen GROSS hochzählen. */
 const APP='app-1',GROSS='gross-1';
 const FEST=['manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
- ...['flutlicht','dorfplatz','kabine','rauch','ball','tunnel'].map(n=>'bg/'+n+'.jpg'),...['jubel','stuermer','torwart','spielerin'].map(n=>'intro/'+n+'.png')];
+ ...['flutlicht','dorfplatz','kabine','rauch','ball','tunnel','eckfahne','tornetz','schuhe','regen','winter','konfetti','bank','kurve','pokal','streifen'].map(n=>'bg/'+n+'.jpg'),...['jubel','stuermer','torwart','spielerin'].map(n=>'intro/'+n+'.png')];
 const abs=u=>new URL(u,self.registration.scope).href;
 const hole=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r});
 // Alles laden, was die Seite braucht, und die Seite erst danach ablegen: sonst passt sie offline nicht zu ihren Dateien

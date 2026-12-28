@@ -1,7 +1,7 @@
 // Hintergrundbilder: drei gezeichnete Motive und das Einmischen in die Vereinsfarbe.
 // Fotos aus bg/ (mit KI erzeugt, ohne Personen und Logos)
-const MOTIF_FOTOS=['flutlicht','dorfplatz','kabine','rauch','ball','tunnel'];
-const MOTIFS={flutlicht:'Flutlicht',dorfplatz:'Dorfplatz',kabine:'Kabine',rauch:'Rauch',ball:'Ball',tunnel:'Tunnel',stadion:'Stadion',fans:'Fans',rasen:'Rasen',wappen:'Wappen',muster:'Wappen-Muster'}; // die beiden letzten zeichnet app.js aus dem Vereinswappen
+const MOTIF_FOTOS=['flutlicht','dorfplatz','kabine','rauch','ball','tunnel','eckfahne','tornetz','schuhe','regen','winter','konfetti','bank','kurve','pokal','streifen'];
+const MOTIFS={flutlicht:'Flutlicht',dorfplatz:'Dorfplatz',kabine:'Kabine',rauch:'Rauch',ball:'Ball',tunnel:'Tunnel',eckfahne:'Eckfahne',tornetz:'Tornetz',schuhe:'Schuhe',regen:'Regen',winter:'Winter',konfetti:'Konfetti',bank:'Trainerbank',kurve:'Fankurve',pokal:'Pokal',streifen:'Lichtstreifen',stadion:'Stadion',fans:'Fans',rasen:'Rasen',wappen:'Wappen',muster:'Wappen-Muster'}; // die beiden letzten zeichnet app.js aus dem Vereinswappen
 const motifCache={};
 function motif(k){
  if(motifCache[k])return motifCache[k];
