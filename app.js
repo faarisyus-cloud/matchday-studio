@@ -315,7 +315,7 @@ function dress(){
  $('meta[name=theme-color]').content=tone==='color'?c:sf}
 let navHtml='';
 function shell(){
- dress();const setup=S.ui.tab==='setup',m=S.match;document.body.dataset.tab=S.ui.tab;
+ dress();const setup=S.ui.tab==='setup',m=S.match;document.body.dataset.tab=S.ui.tab;tipUI();
  $('#cname').textContent=S.club.name||tr('Dein Verein');$('#mline').textContent=setup?tr('Einrichtung'):tr(m.home?'gegen ':'bei ')+(m.opp.name||'…')+(m.time?', '+m.time:'');
  $('#nav').hidden=setup;const nv=Object.entries(TABS).map(([k,v])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.ui.tab===k}">${ico(k)}${tr(v)}</button>`).join('');if(nv!==navHtml)$('#nav').innerHTML=navHtml=nv; // sonst geht ein Tipp auf den Reiter verloren, während ein Feld verlassen wird
  $('#gear').hidden=setup;$('#gear').setAttribute('aria-label',tr('Einstellungen'));$('#gear').setAttribute('aria-pressed',S.ui.tab==='settings');
@@ -554,9 +554,22 @@ lteams(){const l=S.league,now=today(),gs=[...l.games].sort((a,b)=>(a.date||'9')<
  ${next.length?'<h3>Nächste Spiele</h3><p class="mute">Tippe ein Spiel an, dann siehst du alle Bilder dazu.</p>'+next.map(gameRow).join(''):''}${past.length?'<h3>Gespielt</h3>'+past.map(gameRow).join(''):''}</section>`}</div>`},
 club(){return`<div class="two"><section><h2>Dein Verein</h2><p class="mute">Tippe den Namen ein und wähle deinen Verein, dann kommen die Farben von selbst. Steht er nicht in der Liste, lade das Wappen hoch: Die App liest die Farben daraus.</p>${teamUI('club',S.club)}${sponUI()}</section>
  <section><h2>So sehen deine Designs aus</h2><div class="strip">${Object.keys(STYLES).slice(0,4).map((k,i)=>`<button class="th" data-a="go" data-v="${k},${i%ways_().length}"><canvas data-th='${JSON.stringify({style:k,way:i%ways_().length,tpl:'tor',fmt:'story'})}' style="height:230px"></canvas>${STYLES[k].n}</button>`).join('')}</div><p class="mute">Verein, Kader und Fotos bleiben auf diesem Gerät. Fotos und Wappen brauchst du mit Erlaubnis, bei Kindern die der Eltern.</p></section></div>`},
-settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}<p class="mute">Deine Grafiken bleiben gleich, nur die App sieht anders aus.</p><div class="row" style="margin-top:20px"><button class="btn alt" data-a="intro">Einleitung ansehen</button></div><h2 style="margin-top:28px">Sprache</h2><div class="row">${[['de','Deutsch'],['en','English']].map(([k,v])=>`<button class="chip" data-a="setlang" data-v="${k}" aria-pressed="${LANG===k}">${v}</button>`).join('')}</div></section>
+settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}<p class="mute">Deine Grafiken bleiben gleich, nur die App sieht anders aus.</p><div class="row" style="margin-top:20px"><button class="btn alt" data-a="intro">Einleitung ansehen</button><button class="btn alt" data-a="tipagain">Hinweise nochmal zeigen</button></div><h2 style="margin-top:28px">Sprache</h2><div class="row">${[['de','Deutsch'],['en','English']].map(([k,v])=>`<button class="chip" data-a="setlang" data-v="${k}" aria-pressed="${LANG===k}">${v}</button>`).join('')}</div></section>
  ${appUI()}<section><h2>Daten</h2><p class="mute">${esc(bakWann())}</p><div class="row"><button class="btn alt" data-a="backup">Sicherung speichern</button><label class="up">Sicherung laden<input type="file" id="restore" accept=".json,application/json" data-f="restore|x"></label><button class="btn alt" data-a="setup">Neuen Verein einrichten</button></div><p class="mute">Mit der Sicherung nimmst du alles auf ein anderes Gerät mit. Ein neuer Verein ersetzt den jetzigen, sichere ihn also vorher.</p></section></div>`}};
 let shown='';
+/* Kurze Hinweise: jeder Bereich erklärt sich beim ersten Besuch, nach „Verstanden“ nie wieder */
+const TIPS={start:['So geht’s los','Tippe ein Bild an, um es zu bearbeiten. Mit „Spieltag-Paket“ teilst du alle Bilder zum Spiel auf einmal.'],
+make:['Mach das Bild zu deinem','Unten wählst du Stil, Farbe und Schrift. Unter „Foto“ gibt es Hintergründe, und mit „Foto als Hintergrund“ nimmst du ein eigenes Bild, das du verschieben und vergrößern kannst. „Frei gestalten“ rückt alles mit dem Finger zurecht.'],
+match:['Deine Spiele','Tippe ein Spiel an: Dort trägst du Tore ein und findest alle Bilder dazu. Ein ganzer Spielplan lässt sich per Bildschirmfoto einlesen.'],
+squad:['Fotos für deine Spieler','Tippe auf die Kamera neben einem Namen. Die App schneidet auf Wunsch den Hintergrund weg, und dein Spieler erscheint auf den Grafiken.'],
+league:['Tabelle ohne Tippen','Lies Tabelle, Ergebnisse und Spielplan per Bildschirmfoto ein. Aus den Ergebnissen rechnet sich die Tabelle selbst weiter.'],
+club:['Dein Auftritt','Name, Wappen und Farben gelten für alle Grafiken. Hier kannst du auch eure Sponsoren einfügen.']};
+const tipsSeen=()=>{try{return(localStorage.getItem('tips')||'').split(',')}catch(e){return['aus']}};
+const tipsPut=l=>{try{localStorage.setItem('tips',l.join(','))}catch(e){}};
+let tipNow='';
+function tipUI(){const k=S.ui.tab,s=tipsSeen(),el=$('#tip'),t=TIPS[k]&&!s.includes('aus')&&!s.includes(k)?k:'';if(t===tipNow&&(!t||el.dataset.l===LANG))return;tipNow=t;el.hidden=!t;el.dataset.l=LANG;
+ el.innerHTML=t?trHtml(`<b>${TIPS[t][0]}</b><p>${TIPS[t][1]}</p><div><button class="btn" data-a="tipok">Verstanden</button><button class="tipaus" data-a="tipoff">Keine Hinweise mehr</button></div>`):''}
+
 function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+tone+accent+seg+mview+lview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
  if(same){document.querySelectorAll(Q).forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('#pan'))$('#pan').scrollTop=ps||0}
  else if(S.ui.tab==='make')document.querySelectorAll('.pan [aria-pressed=true]').forEach(e=>{const q=e.closest('.strip');if(q&&e.offsetParent)q.scrollLeft=e.offsetLeft-q.offsetLeft-q.clientWidth/2+e.offsetWidth/2});
@@ -806,6 +819,7 @@ tab(v){adopt();sync();mview='list';S.league.teams=S.league.teams.filter(t=>t.nam
 ui(v){const[k,x]=v.split(',');if(k!=='tpl'){S.ui[k]=k==='way'?+x:x;return done()}adopt();sync();if(S.ui.tab!=='make'){from=['match','league'].includes(S.ui.tab)?S.ui.tab:'start';tool='inhalt'}enter(x);S.ui.tab='make';done()},
 go(v){const[a,b]=v.split(',');enter(S.ui.tpl);from='start';Object.assign(S.ui,{style:a,way:+b,tab:'make'});tool='stil';done();scrollTo(0,0)},
 pt(v){const[k,n]=v.split(',');S.match[k]=Math.max(0,S.match[k]+ +n);done()},
+tipok(){tipsPut([...tipsSeen(),tipNow]);tipUI()},tipoff(){tipsPut(['aus']);tipUI();toast('Hinweise sind aus. In den Einstellungen kannst du sie wieder einschalten.')},tipagain(){tipsPut([]);toast('Die Hinweise kommen wieder.')},
 goalv(){adopt();if(!S.match.gid)return toast('Lege zuerst ein Spiel an.');qmin=minuteNow();from=S.ui.tab==='match'?'match':'start';S.ui.tab='goal';done();scrollTo(0,0)},
 goalx(){ACT.edback()},
 qm(n){qmin=String(Math.max(1,Math.min(130,(parseInt(qmin)||0)+ +n)));$('#qmin').value=qmin},
