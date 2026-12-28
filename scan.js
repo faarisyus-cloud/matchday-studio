@@ -119,14 +119,34 @@ function scLineup(words,W){
  const w=words.filter(q=>q.t).map(q=>({...q,yc:(q.y0+q.y1)/2})).sort((a,b)=>a.yc-b.yc),good=w.filter(q=>q.c>20||/^\p{Lu}\p{L}+$/u.test(q.t)),L=[];
  for(const q of good){const r=L[L.length-1];if(r&&Math.abs(q.yc-r.yc)<W*.025){r.w.push(q);r.yc=scMed(r.w.map(z=>z.yc))}else L.push({yc:q.yc,w:[q]})}
  for(const r of L)r.w.sort((a,b)=>a.x0-b.x0);
+  const tm=scSquadTM(w,W);if(tm)return tm;
  const txt=r=>r.w.map(q=>q.t).join(' '),start=L.find(r=>/startaufstellung|startelf/i.test(txt(r))),bench=L.find(r=>/ersatzbank|auswechselspieler|ersatzspieler/i.test(txt(r))),coach=L.find(r=>/^(trainer|betreuer|cheftrainer)/i.test(txt(r))),
   from=start?start.yc:bench?0:-1,first=r=>r.w.find(q=>q.x0>W*.11&&q.x0<W*.3&&/\p{L}{2}/u.test(q.t)),
   body=L.filter(r=>r.yc>from&&r!==bench&&r!==start&&(!coach||r.yc<coach.yc)),left=(scMode(body.map(r=>(first(r)||{}).x0).filter(v=>v!=null),W*.015)||{}).v;
  if(left==null)return{rows:[],start:!!start};
- const rows=[];
- for(const r of body){const f=first(r);if(!f||Math.abs(f.x0-left)>W*.02)continue;const name=scName(r.w.filter(q=>q.x0>=left-W*.015&&q.x1<W*.8&&/\p{L}/u.test(q.t)));if(name.replace(/[^\p{L}]/gu,'').length<3||/^(jetzt|die heimat|anzeige)/i.test(name))continue;
-  const n=w.filter(q=>q.x0>W*.85&&Math.abs(q.yc-r.yc)<W*.035&&/^\d/.test(q.t)).sort((a,b)=>a.x0-b.x0)[0];
-  rows.push({name,no:n?/^\d{1,2}/.exec(n.t)[0]:'',bench:!!bench&&r.yc>bench.yc,y:r.yc,ny:n?n.yc:r.yc})}
+ const lines=[];
+ for(const r of body){const f=first(r);if(!f||Math.abs(f.x0-left)>W*.02)continue;const parts=[];for(const q of r.w.filter(q=>q.x0>=left-W*.015&&q.x1<W*.64&&/\p{L}/u.test(q.t)).sort((a,b)=>a.yc-b.yc)){const z=parts[parts.length-1];if(z&&q.yc-z[0].yc<W*.02)z.push(q);else parts.push([q])}
+  const name=scName(parts.flatMap(z=>z.sort((a,b)=>a.x0-b.x0)));if(name.replace(/[^\p{L}]/gu,'').length<3||/^(jetzt|die heimat|anzeige)/i.test(name))continue;
+  const p=lines[lines.length-1];if(p&&r.yc-p.last<W*.062&&(!bench||(p.y>bench.yc)===(r.yc>bench.yc))){p.name=(p.name+' '+name).slice(0,60);p.y=(p.y+r.yc)/2;p.last=r.yc}else lines.push({name,y:r.yc,last:r.yc})}
+ // Stehen neben der letzten Spalte noch weitere Zahlen, ist es eine Statistik und keine Rückennummer
+ const num=(a,b,y)=>w.filter(q=>q.x0>W*a&&q.x0<W*b&&Math.abs(q.yc-y)<W*.035&&/^\d/.test(q.t)).sort((p,q)=>p.x0-q.x0)[0],stats=!start&&lines.filter(l=>num(.55,.83,l.y)).length>lines.length*.5;
+ const rows=lines.map(l=>{const n=!stats&&num(.85,1,l.y);return{name:l.name,no:n?/^\d{1,2}/.exec(n.t)[0]:'',bench:!!bench&&l.y>bench.yc,y:l.y,ny:n?n.yc:l.y}});
  // Die Überschriften der beiden Mannschaften, um zu merken, wessen Aufstellung offen ist
  const head=start&&L.filter(r=>r.yc<start.yc).pop();
  return{rows,start:!!start,left,head:head?head.w:[]}}
+// Transfermarkt: links die Nummer im Kreis, daneben der Name und darunter die Position
+const scPos=/^(torwart|abwehr|mittelfeld|sturm|st(ü|u)rmer|innenverteidiger|(linker|rechter) verteidiger|(defensives|zentrales|offensives|linkes|rechtes) mittelfeld|(links|rechts)au(ß|ss|b)en|mittelst(ü|u)rmer|h(ä|a)ngende spitze)$/i;
+function scSquadTM(w,W){
+ // Nur die Namensspalte zu Zeilen fassen: Alter und Marktwert stehen auf halber Höhe und würden Name und Position verbinden
+ const L=[];for(const q of w.filter(q=>q.c>40&&q.x0>W*.17&&q.x1<W*.56&&/\p{L}{2}/u.test(q.t))){const r=L[L.length-1];if(r&&Math.abs(q.yc-r.yc)<W*.016){r.w.push(q);r.yc=scMed(r.w.map(z=>z.yc))}else L.push({yc:q.yc,w:[q]})}
+ const line=r=>[...r.w].sort((a,b)=>a.x0-b.x0),pos=L.filter(r=>scPos.test(line(r).map(q=>q.t).join(' ')));if(pos.length<3)return null;
+ const left=scMed(pos.map(r=>line(r)[0].x0)),rows=[];
+ for(const p of pos){const n=[...L].reverse().find(r=>r.yc<p.yc-W*.02&&r.yc>p.yc-W*.115&&line(r).length&&Math.abs(line(r)[0].x0-left)<W*.02);if(!n)continue;const name=scName(line(n)).replace(/(\s+\p{Lu}{1,2})+$/u,'');if(scPos.test(name)||name.replace(/[^\p{L}]/gu,'').length<3)continue;
+  rows.push({name,no:'',bench:false,y:(n.yc+p.yc)/2,ny:(n.yc+p.yc)/2})}
+ return rows.length?{rows,start:false,tm:true,left,head:[]}:null}
+// Weiße Nummern im dunklen Kreis liest der erste Durchgang nicht: jeden Kreis ausschneiden, umdrehen und einzeln lesen
+async function scCircles(c,rows,left){const W=c.width,s=Math.round(W*.031),x=left-W*.166-s/2,wk=await scWorker(),o=document.createElement('canvas'),k=Math.max(2,Math.round(140/s));o.width=s*k+80;o.height=s*k+80;const g=o.getContext('2d',{willReadFrequently:true});
+ await wk.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789'});
+ try{for(const r of rows){g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(c,x,r.y-s/2,s,s,40,40,s*k,s*k);const I=g.getImageData(40,40,s*k,s*k),d=I.data;for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=d[i]*.3+d[i+1]*.59+d[i+2]*.11>140?0:255;g.putImageData(I,40,40);
+   const t=(await wk.recognize(o)).data.text.replace(/\D/g,'');r.no=t.length&&t.length<3?t:''}}
+ finally{await wk.setParameters({tessedit_char_whitelist:''});o.width=0}}
