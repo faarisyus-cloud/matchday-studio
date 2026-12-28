@@ -1,4 +1,4 @@
-# Matchday Studio
+# Kickpost
 
 Web-App, mit der Fußballvereine Spieltag-Grafiken erstellen: Verein anlegen, Kader eintragen, Vorlage wählen, Bild speichern.
 

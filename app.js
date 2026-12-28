@@ -943,7 +943,7 @@ async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)retu
  if(k==='res'){const l=[...t.files];t.value='';return l.length?rsGo(l,w==='add'):0}
  if(k==='plan'){const l=[...t.files];t.value='';return l.length?plGo(l,w==='add'):0}
  if(k==='scan'){const l=[...t.files];t.value='';return l.length?scGo(l,w==='add'):0}
- try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;delete S.match.g0;S.ui.tab='start';fill();bakDone();done();return toast('Sicherung geladen.',o)}
+ try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Kickpost.');const o=snap();S=d;delete S.match.g0;S.ui.tab='start';fill();bakDone();done();return toast('Sicherung geladen.',o)}
  if(k==='bg'){if((S.bgs||[]).length>=12)return toast('Mehr als 12 Fotos gehen nicht. Lösche zuerst eins.');const[c]=await shrink(file,1600),src=c.toDataURL('image/jpeg',.82);await ready(src);const id=uid();S.bgs=[...(S.bgs||[]),{id,src}];(S.ui.bg=S.ui.bg||{})[S.ui.tpl]=id;if(modeOf(S.ui.tpl)!=='beides')(S.ui.mode=S.ui.mode||{})[S.ui.tpl]='bild';done();return ACT.fit()}
  if(k==='eigen'){await frPic(file);t.value='';return}
  if(k==='spon'){if((S.sponsors||[]).length>=8)return toast('Mehr als 8 Logos gehen nicht. Lösche zuerst eins.');const[c,x]=await shrink(file,700),d=x.getImageData(0,0,c.width,c.height).data;let a=0;for(let i=3;i<d.length;i+=4)if(d[i]<250){a=1;break}const src=a?trim(c,x).toDataURL('image/png'):c.toDataURL('image/jpeg',.9);await ready(src);S.sponsors=[...(S.sponsors||[]),{id:uid(),src}];S.sponoff=false;done();return toast('Logo gespeichert. Es steht jetzt auf jedem Bild.')}

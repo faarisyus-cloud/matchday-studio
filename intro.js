@@ -11,7 +11,7 @@ const inCrest=(a,b)=>`<svg class="in-cr" viewBox="0 0 20 24" aria-hidden="true">
 const IN_CLUBS=[['SV Musterstadt','#0b7a3e','#ffffff',43],['FC Nordstern','#004b9c','#ffffff',41],['TSV Waldhausen','#c8102e','#ffffff',36],['FC Hafenkante','#0d1b3d','#f2b705',32],['SC Bergdorf','#6a1b9a','#ffffff',27]];
 const IN_STYLES=[['verlauf','Verlauf'],['poster','Poster'],['panel','Panel'],['diagonal','Diagonale'],['schatten','Schatten']];
 const IN_SLIDES=[
- ['Willkommen bei Matchday Studio','Aus eurem Verein werden in Sekunden fertige Bilder für Instagram, WhatsApp und Co.',
+ ['Willkommen bei Kickpost','Aus eurem Verein werden in Sekunden fertige Bilder für Instagram, WhatsApp und Co.',
   ()=>`<div class="in-fan"><div class="f1">${inB({tpl:'neu',pid:'p7'},'tunnel')}</div><div class="f3">${inB({tpl:'geburtstag',pid:'p14'},'kabine')}</div><div class="f2">${inB({tpl:'tor',pid:'p10'},'dorfplatz')}</div></div>`],
  ['Ein Bildschirmfoto reicht','Lade eure Tabelle hoch, zum Beispiel von fussball.de. Vereine, Punkte und Wappen kommen von selbst.',
   ()=>`<div class="in-shot"><div class="in-tab">${IN_CLUBS.map((c,i)=>`<p>${i+1}<i style="background:${c[1]}"></i><span>${c[0]}</span><b>${c[3]}</b></p>`).join('')}<em></em></div><div class="in-got">${IN_CLUBS.map((c,i)=>`<div ${inD(1.7+i*.2)}>${inCrest(c[1],c[2])}<span>${c[0]}</span></div>`).join('')}</div></div>`],

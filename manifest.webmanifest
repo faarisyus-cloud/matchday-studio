@@ -1,6 +1,6 @@
 {
- "name": "Matchday Studio",
- "short_name": "Matchday",
+ "name": "Kickpost",
+ "short_name": "Kickpost",
  "lang": "de",
  "start_url": "./",
  "display": "standalone",
