@@ -453,8 +453,8 @@ table(){const l=S.league,s=standings(),n=s.length,z=i=>i<(l.up||0)?' z1':n>(l.up
  <div class="row" style="margin-top:18px"><button class="btn alt" data-a="pastetb">Tabelle einfügen</button></div>${pasteTb()}
  ${l.teams.some(t=>t.out)?`<h3>Nicht in der Tabelle</h3><div class="sug">${l.teams.filter(t=>t.out).map(t=>`<button class="chip" data-a="tin" data-v="${t.id}">${crv(t.id,30)}${esc(t.name)} +</button>`).join('')}</div>`:''}`},
 res(){const l=rounds(),r=l.find(x=>x.id===rsel)||l[l.length-1];if(r)rsel=r.id;
- if(!S.league.teams.length)return`<h2>Ergebnisse</h2><p class="mute">Trage zuerst die Vereine deiner Liga ein.</p><div class="row"><button class="btn" data-a="lv" data-v="teams">Vereine eintragen</button></div>`;
- const h=`<div class="row hd"><h2>Ergebnisse</h2><button class="btn${r&&r.g.length?' alt':''}" data-a="addr">Neuer Spieltag</button></div>${demoBtn()}`;if(!r)return h+'<p class="mute">Lege einen Spieltag an und trage alle Ergebnisse ein. Die Tabelle rechnet sich dann selbst aus.</p>';
+ if(!S.league.teams.length)return`<h2>Ergebnisse</h2><p class="mute">Lies deinen Spieltag per Bildschirmfoto ein, dann kommen die Vereine von selbst. Oder trage sie zuerst von Hand ein.</p><div class="row">${rsUp('Aus Bildschirmfoto')}<button class="btn alt" data-a="lv" data-v="teams">Vereine eintragen</button></div>`;
+ const h=`<div class="row hd"><h2>Ergebnisse</h2><button class="btn${r&&r.g.length?' alt':''}" data-a="addr">Neuer Spieltag</button></div>${demoBtn()}<div class="row" style="margin-bottom:12px">${rsUp('Aus Bildschirmfoto')}</div>${r&&r.inTab!==undefined?'<div class="sug" style="margin-bottom:12px"><button class="chip" data-a="rsint" aria-pressed="true">Steht schon in der Tabelle</button></div>':''}`;if(!r)return h+'<p class="mute">Lege einen Spieltag an und trage alle Ergebnisse ein. Die Tabelle rechnet sich dann selbst aus.</p>';
  const E=r.g.map(entry),used=E.flatMap(q=>[q.a,q.b]),free=inTable().filter(i=>!used.includes(i));if(pair&&!free.includes(pair))pair='';
  return h+`${l.length>1?`<div class="strip" id="rstrip">${l.map(x=>`<button class="chip" data-a="rs" data-v="${x.id}" aria-pressed="${x===r}">${esc(x.name||'Ohne Namen')}</button>`).join('')}</div>`:''}
  <div class="grid" style="margin:8px 0 14px"><label for="rname">Spieltag<input id="rname" data-r="name" value="${esc(r.name)}" maxlength="24"></label><label for="rdate">Datum<input id="rdate" type="date" data-r="date" value="${esc(r.date||'')}"></label></div>
@@ -592,7 +592,7 @@ async function scGo(files,add){const old_=add&&sc&&sc.st==='ok'?sc:null,had=old_
   if(sc!==me)return;if(!seen)throw new Error('bild');me.st=me.rows.length?'ok':'leer';const o=me.rows.find(r=>scSame(r.name,S.club.name));if(!old_||me.own===''||me.own==='-'&&o)me.own=o?String(o.id):scTake()?'':'-';if(old_){delete me.prev;const n=me.rows.length-had;toast(n===1?'1 neuer Verein dazugekommen.':n?n+tr(' neue Vereine dazugekommen.'):'Auf dem Bild war kein neuer Verein.')}}
  catch(e){if(sc!==me)return;if(old_){sc=old_;toast(e.message==='bild'?'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.':'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.')}else me.st=e.message==='bild'?'bild':'netz'}scLater();scUI()}
 const scTake=()=>!S.club.name.trim()||!!S.sample&&(!!S.league.demo||['FC Nordstern','FC Schalke 04'].includes(S.club.name)); // Beispielverein oder noch keiner: dann wird der gewählte Verein deiner
-function scUI(){const s=sc;if(s.kind==='plan'){$('#scan').innerHTML=trHtml(plUI());return}const B=(a,l,k)=>`<button class="btn${k?'':' alt'}" data-a="${a}">${l}</button>`,more='<label class="up">Anderes Bild<input type="file" accept="image/*" multiple data-f="scan|x"></label>';
+function scUI(){const s=sc;if(s.kind){$('#scan').innerHTML=trHtml(s.kind==='res'?rsUI():plUI());return}const B=(a,l,k)=>`<button class="btn${k?'':' alt'}" data-a="${a}">${l}</button>`,more='<label class="up">Anderes Bild<input type="file" accept="image/*" multiple data-f="scan|x"></label>';
  const num=r=>[r.sp!=null?r.sp+' '+tr('Spiele'):'',r.t!=null?r.t+':'+r.g:r.d!=null?signed(r.d):'',r.pts!=null?r.pts+' '+tr('Punkte'):''].filter(Boolean).join(', ');
  $('#scan').innerHTML=trHtml(s.st==='busy'?`<div class="scm"><p role="status">Die Tabelle wird gelesen …</p><p class="mute">Beim ersten Mal dauert es etwas länger. Dein Bild bleibt auf diesem Gerät.</p></div><div class="row">${B('scx','Abbrechen')}</div>`:
  s.st!=='ok'?`<div class="scm"><p role="status">${{leer:'Auf diesem Bild habe ich keine Tabelle gefunden.',bild:'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.',netz:'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.'}[s.st]}</p>${s.st==='leer'?'<p class="mute">Mach das Bildschirmfoto so, dass alle Vereinsnamen ganz zu sehen sind.</p>':''}</div><div class="row">${B('scx','Abbrechen')}${more}</div>`:
@@ -646,6 +646,54 @@ function nextUI(){const m=S.match,x=game(m.gid),nx=nextGame();if(!nx)return'';co
  vorbei=!m.opp.name||!!m.date&&m.date<today()||!!x&&!!x.fin||m.date===today()&&nx.date===today()&&!!m.time&&jetzt>m.time;
  return vorbei&&t?`<div class="bak"><span><b>Nächstes Spiel</b><br>${esc(tr(nx.home?'gegen ':'bei ')+t.name)}<br>${esc([new Date(nx.date+'T12:00').toLocaleDateString(LANG==='de'?'de-DE':'en-GB',{weekday:'short',day:'numeric',month:'short'}),nx.time].filter(Boolean).join(', '))}</span><button class="btn" data-a="open" data-v="${nx.id}">Vorbereiten</button></div>`:''}
 
+/* Ergebnisse eines Spieltags aus Bildschirmfotos: lesen, zeigen, übernehmen */
+const rsUp=(l,k)=>`<label class="up${k||''}">${l}<input type="file" accept="image/*" multiple data-f="res|x"></label>`;
+async function rsGo(files,add){const old_=add&&sc&&sc.kind==='res'&&sc.st==='ok'?sc:null,had=old_?old_.rows.length:0,me=sc=old_?{...old_,st:'busy',prev:old_,rows:old_.rows.map(r=>({...r})),crests:{...old_.crests}}:{kind:'res',st:'busy',rows:[],crests:{},own:null,md:0,title:'',end:null,inTab:null,cut:0,no:0,gone:[]};$('#scan').hidden=false;document.body.style.overflow='hidden';scUI();let seen=0,other=0;
+ try{for(const f of files){let c;try{[c]=await shrink(f,2600)}catch(e){continue}seen++;const w=await scWords(c);if(sc!==me)return;const r=scResults(w,c.width),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   // Jeder Durchgang nimmt genau einen Spieltag
+   if(r.md&&me.md&&r.md!==me.md){other++;c.width=0;continue}me.md=me.md||r.md;me.title=me.title||r.title;me.end=me.end||r.end;me.cut=r.cut;
+   for(const g of r.rows){for(const[n,y]of[[g.a,g.ya],[g.b,g.yb]]){const k=scKey(n);if(!me.crests[k]){const b=scCrest(d,c.width,c.height,{y},r.edge,r.pitch);if(b)me.crests[k]=scCut(c,b)}}
+    const key=[scKey(g.a),scKey(g.b)].join();if(me.gone.includes(key))continue;const q=me.rows.find(q=>q.key===key);if(!q)me.rows.push({a:g.a,b:g.b,x:g.x,y:g.y,note:g.note,key,id:me.no++});else if(q.x==null&&g.x!=null)Object.assign(q,{x:g.x,y:g.y,note:''})}c.width=0}
+  if(sc!==me)return;if(!seen)throw new Error('bild');me.st=me.rows.length?'ok':'leer';
+  if(me.own==null){const n=me.rows.flatMap(r=>[r.a,r.b]);me.own=n.find(x=>scSame(x,S.club.name))||(scTake()?'':'-')}
+  // Ein schon angelegter Spieltag behält seine Einstellung, sonst würde er beim zweiten Einlesen aus der Tabelle fallen
+  if(me.inTab==null){const r=rsFind(me.md);me.inTab=r?!!r.inTab:rsHas(me)}
+  if(old_){delete me.prev;const k=me.rows.length-had;toast(other?'Das Bild gehört zu einem anderen Spieltag. Lies es danach einzeln ein.':k===1?'1 neues Spiel dazugekommen.':k?tr('# neue Spiele dazugekommen.').replace('#',k):'Auf dem Bild war kein neues Spiel.')}else if(other)toast('Das Bild gehört zu einem anderen Spieltag. Lies es danach einzeln ein.')}
+ catch(e){if(sc!==me)return;if(old_){sc=old_;toast(e.message==='bild'?'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.':'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.')}else me.st=e.message==='bild'?'bild':'netz'}scLater();scUI()}
+// Hat die Tabelle diesen Spieltag schon? Dann haben die Vereine darin schon so viele Spiele
+const rsNum=r=>+((/\d+/.exec(r.name)||[0])[0]),rsFind=md=>md?rounds().find(r=>rsNum(r)===md&&/spieltag|matchday/i.test(r.name)):null;
+const rsReset=()=>!!(S.sample||S.league.demo)&&scTake();
+function rsHas(s){if(!s.md||rsReset())return false;const z=standings(),sp=s.rows.filter(r=>r.x!=null).flatMap(r=>[r.a,r.b]).map(n=>{const id=scSame(n,S.club.name)?'club':(S.league.teams.find(t=>scSame(t.name,n))||{}).id;return(z.find(q=>q.id===id)||{}).sp}).filter(v=>v>0).sort((a,b)=>a-b);return sp.length>1&&sp[sp.length>>1]>=s.md}
+function rsUI(){const s=sc,B=(a,l,k)=>`<button class="btn${k?'':' alt'}" data-a="${a}">${l}</button>`;
+ if(s.st==='busy')return`<div class="scm"><p role="status">Die Ergebnisse werden gelesen …</p><p class="mute">Beim ersten Mal dauert es etwas länger. Dein Bild bleibt auf diesem Gerät.</p></div><div class="row">${B('scx','Abbrechen')}</div>`;
+ if(s.st!=='ok')return`<div class="scm"><p role="status">${{leer:'Auf diesem Bild habe ich keine Ergebnisse gefunden.',bild:'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.',netz:'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.'}[s.st]}</p>${s.st==='leer'?'<p class="mute">Am besten klappt ein Bildschirmfoto vom Reiter „Spieltag“ bei FUSSBALL.DE.</p>':''}</div><div class="row">${B('scx','Abbrechen')}${rsUp('Anderes Bild')}</div>`;
+ const cr=n=>{const c=s.crests[scKey(n)];return c?`<img src="${esc(c.crest)}" alt="">`:'<i></i>'},line=(r,k,v)=>`<div class="rsl">${cr(r[k])}<input data-sc="t${k}${r.id}" value="${esc(r[k])}" maxlength="60" autocomplete="off" aria-label="Vereinsname"><input class="rsn" data-sc="${v}${r.id}" value="${r[v]==null?'':r[v]}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Tore"></div>`;
+ return`<div class="scl"><h2 id="sch">${s.rows.length===1?tr('1 Spiel gefunden'):tr('# Spiele gefunden').replace('#',s.rows.length)}</h2><p class="mute">Schau kurz drüber. Falsch gelesene Namen und Tore kannst du hier gleich verbessern.</p>
+ ${s.cut?'<p class="mute">Am Bildrand war ein Spiel nicht ganz zu sehen. Falls es in der Liste fehlt, nimm das nächste Bild dazu.</p>':''}
+ <div class="scq"><label for="scmd">Spieltag<input id="scmd" data-sc="md" value="${s.md||''}" inputmode="numeric" maxlength="2"></label><label for="scown">Welcher Verein ist deiner?<select id="scown" data-sc="own">${s.own===''?'<option value="">Bitte auswählen</option>':''}${[...new Set(s.rows.flatMap(r=>[r.a,r.b]))].map(n=>opt(n,n,s.own)).join('')}${opt('-','Keiner davon',s.own)}</select></label></div>
+ <div class="sug" style="margin-top:14px"><button class="chip" data-a="rsin" aria-pressed="${!!s.inTab}">Steht schon in der Tabelle</button></div><p class="mute">${s.inTab?'Die Tabelle bleibt, wie sie ist.':'Die Tabelle rechnet diese Ergebnisse dazu.'}</p>
+ <div class="scm2"><label class="up">Weiteres Bild dazunehmen<input type="file" accept="image/*" multiple data-f="res|add"></label></div>
+ <div class="scr rsr">${s.rows.map(r=>`<div><span>${line(r,'a','x')}${line(r,'b','y')}${r.x==null&&r.note?`<small>${esc(tr({abgesagt:'Abgesagt',verlegt:'Verlegt',ausgefallen:'Ausgefallen'}[r.note]))}</small>`:''}</span><button class="ic" data-a="rsdel" data-v="${r.id}" aria-label="Spiel weglassen">×</button></div>`).join('')}</div></div><div class="row scb">${B('scx','Abbrechen')}${B('rsok','Übernehmen',1)}</div>`}
+function rsPut(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner ist.');const e=$('#scown');e.scrollIntoView({block:'center'});return e.focus()}
+ const rows=sc.rows.filter(r=>r.a.trim()&&r.b.trim());if(!rows.length)return;
+ sync();const o=snap(),own=sc.own,md=sc.md,put=(t,cr,mine)=>{if(!cr)return;const plain=t.c.join()===NEUTRAL.join();if(!t.crest)Object.assign(t,{crest:cr.crest,crestRaw:cr.crestRaw,crestCut:cr.crestCut});if(plain||mine)t.c=scCol(cr)};
+ if(own!=='-'&&scTake()){if(rsReset()){Object.assign(S.club,{coach:'',venue:''});S.league={name:'',teams:[],games:[]};clearMatch();S.match.comp=S.match.venue=''}
+  if(!scSame(S.club.name,own)){const k=CLUBS.find(c=>nn(c.n)===nn(own));Object.assign(S.club,k?club(k.n):{name:own,short:initials(own),c:[...NEUTRAL],crest:'',crestRaw:'',crestCut:null});S.ui.way=0;put(S.club,sc.crests[scKey(own)],!k)}}
+ const l=S.league,m=S.match;if(!l.name&&sc.title)l.name=sc.title;
+ const team=n=>{if(own!=='-'&&n===own){put(S.club,sc.crests[scKey(n)]);return'club'}let t=byName(n)||l.teams.find(t=>scSame(t.name,n));if(!t)t=newTeam(n);delete t.out;put(t,sc.crests[scKey(n)]);return t.id};
+ const name=md?(LANG==='de'?md+'. Spieltag':'Matchday '+md):tr('Spieltag');let date='';
+ if(sc.end){const now=new Date();let y=now.getFullYear();if(new Date(y,sc.end.mon-1,sc.end.day)>+now+60*864e5)y--;date=[y,sc.end.mon,sc.end.day].map(v=>String(v).padStart(2,'0')).join('-')}
+ let r=rsFind(md);const all=rounds();
+ if(!r){r={id:uid(),name,date,g:[]};const i=md?all.findIndex(q=>rsNum(q)>md):-1;i<0?all.push(r):all.splice(i,0,r)}
+ if(sc.inTab)r.inTab=true;else delete r.inTab;
+ const linked=()=>all.flatMap(r=>r.g.map(q=>q.gid));
+ for(const q of rows){const a=team(q.a.trim()),b=team(q.b.trim()),done_=q.x!=null&&q.y!=null;
+  const at=r.g.findIndex(z=>{const e=entry(z);return e.a===a&&e.b===b});
+  let x=at>=0?r.g[at].gid&&game(r.g[at].gid):(a==='club'||b==='club')&&l.games.find(x=>x.tid===(a==='club'?b:a)&&x.home===(a==='club')&&!linked().includes(x.id)&&(!date||!x.date||x.date<=today()));
+  if(x){if(done_){const v={us:a==='club'?q.x:q.y,them:a==='club'?q.y:q.x};Object.assign(x,v,{fin:1});if(m.gid===x.id)Object.assign(m,v)}if(at<0)r.g.push({gid:x.id})}
+  else{const v={a,b,x:done_?q.x:null,y:done_?q.y:null};if(at<0)r.g.push(v);else if(done_)r.g[at]=v}}
+ rsel=r.id;S.ui.rid=r.id;scClose();S.ui.tab='league';lview='res';edit=ng=null;pair='';done();scrollTo(0,0);toast(rows.length===1?'1 Ergebnis übernommen.':tr('# Ergebnisse übernommen.').replace('#',rows.length),o)}
+
 const scCol=r=>{const[a,b,c]=r.cols||[];return a?[a,b||'#ffffff',...(c?[c]:[])]:[...NEUTRAL]};
 function scClose(){const b=sc&&sc.st==='busy';sc=null;$('#scan').hidden=true;$('#scan').innerHTML='';document.body.style.overflow='';if(b)scEnd()}
 function scPut(){const o=snap(),l=S.league,rows=sc.rows.filter(r=>r.name.trim()),full=rows.some(r=>r.pts!=null),take=scTake();
@@ -662,6 +710,10 @@ const ACT={
 intro(){intro()},
 scx(){if(sc&&sc.prev){sc=sc.prev;scEnd();return scUI()}scClose()},
 scdel(i){const x=sc.rows.find(r=>String(r.id)===i);if(x)sc.gone.push(x.raw);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(sc.own===i)sc.own='';if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
+rsin(){const t=$('.scl'),y=t?t.scrollTop:0;sc.inTab=!sc.inTab;scUI();$('.scl').scrollTop=y},
+rsdel(i){const r=sc.rows.find(r=>String(r.id)===i);if(r)sc.gone.push(r.key);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
+rsok(){rsPut()},
+rsint(){const r=rounds().find(r=>r.id===rsel);if(!r)return;if(r.inTab)delete r.inTab;else r.inTab=true;done()},
 pldel(i){const r=sc.rows.find(r=>String(r.id)===i);if(r)sc.gone.push(r.key);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
 plok(){plPut()},
 scok(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner ist.');const e=$('#scown');e.scrollIntoView({block:'center'});return e.focus()}scPut()},
@@ -806,6 +858,9 @@ const set=(e)=>{const t=e.target,d=t.dataset;
  if(d.ty){const u=S.ui;u.ty={...u.ty,[u.tpl]:{...(u.ty||{})[u.tpl],[d.ty]:v5(t.value)}};return e.type==='change'?done():(save(),paint())}
  if(d.cap){capE[capNow().body]=t.value;return}
  if(d.tags!=null){const o=capNow().tags;S.tags=t.value;const n=capNow();if(capE[n.body]!=null)capE[n.body]=capE[n.body].includes(o)?capE[n.body].replace(o,()=>n.tags):capE[n.body]+'\n\n'+n.tags;$('#cap').value=capFull();return save()}
+ if(d.sc&&sc.kind==='res'){const k=d.sc;if(k==='own'){sc.own=t.value;return}if(k==='md'){sc.md=+t.value.replace(/\D/g,'')||0;const r=rsFind(sc.md);sc.inTab=r?!!r.inTab:rsHas(sc);const c=$('[data-a=rsin]');c.setAttribute('aria-pressed',sc.inTab);c.parentNode.nextElementSibling.textContent=tr(sc.inTab?'Die Tabelle bleibt, wie sie ist.':'Die Tabelle rechnet diese Ergebnisse dazu.');return}
+  const team=k[0]==='t',s=team?k[1]:k[0],r=sc.rows.find(r=>String(r.id)===k.slice(team?2:1));
+  if(!team){r[s]=int(t.value);return}const alt=r[s],n=t.value,key=scKey(alt);if(sc.crests[key])sc.crests[scKey(n)]=sc.crests[key];r[s]=n;const e=$('#scown'),q=[...e.options].find(q=>q.value===alt);if(q){q.value=q.textContent=n;if(sc.own===alt)sc.own=n}return}
  if(d.sc&&sc.kind==='plan'){if(d.sc==='own'){sc.own=t.value;return scUI()}const r=sc.rows.find(r=>'p'+r.id===d.sc),k=r.a===sc.own?'b':'a',alt=scKey(r[k]),n=t.value;if(sc.crests[alt])sc.crests[scKey(n)]=sc.crests[alt];sc.rows.forEach(q=>['a','b'].forEach(s=>{if(scKey(q[s])===alt&&q[s]!==sc.own)q[s]=n}));return}
  if(d.sc){if(d.sc==='own'||d.sc==='title')sc[d.sc]=t.value;else{const r=sc.rows.find(r=>'n'+r.id===d.sc);r.name=t.value;const e=[...$('#scown').options].find(q=>q.value===String(r.id));if(e)e.textContent=t.value}return}
  if(d.accent!==undefined){if(e.type==='change'){accent=t.value;keepLook()}return}
@@ -820,6 +875,7 @@ document.addEventListener('change',e=>e.target.dataset.f?upload(e.target):set(e)
 // Wird die Ansicht neu gezeichnet, solange die Fotoauswahl offen ist, meldet sich das alte Feld nur noch direkt
 document.addEventListener('click',e=>{const t=e.target;if(t.type==='file')t.onchange=()=>{if(!document.contains(t))upload(t)}});
 async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
+ if(k==='res'){const l=[...t.files];t.value='';return l.length?rsGo(l,w==='add'):0}
  if(k==='plan'){const l=[...t.files];t.value='';return l.length?plGo(l,w==='add'):0}
  if(k==='scan'){const l=[...t.files];t.value='';return l.length?scGo(l,w==='add'):0}
  try{if(k==='restore'){let d;try{d=JSON.parse(await file.text())}catch{}if(!check(d))return toast('Das ist keine gültige Sicherung aus Matchday Studio.');const o=snap();S=d;delete S.match.g0;S.ui.tab='start';fill();bakDone();done();return toast('Sicherung geladen.',o)}

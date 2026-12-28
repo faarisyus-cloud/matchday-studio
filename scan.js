@@ -84,7 +84,7 @@ function scCrests(d,W,H,o){const l=o.rows.map(r=>scCrest(d,W,H,r,o.left,o.pitch)
 // Spielplan (Karten wie bei FUSSBALL.DE: links oben der Gastgeber, darunter der Gast, rechts Datum und Uhrzeit, darüber der Wettbewerb)
 const scMonths=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
 function scPlan(words,W,now){
- const w=words.filter(q=>q.c>20&&q.t).map(q=>({...q,yc:(q.y0+q.y1)/2})),days=[];
+ const w=words.filter(q=>(q.c>20||/^\p{Lu}{2,4}$/u.test(q.t))&&q.t).map(q=>({...q,yc:(q.y0+q.y1)/2})),days=[];
  for(const q of w){const m=/(?:^|\D)(\d{1,2})[.,](\d{1,2})(?:[.,](\d{2}|\d{4}))?[.,]?$/.exec(q.t);if(!m||q.x0<W*.55)continue;const day=+m[1],mon=+m[2];if(day<1||day>31||mon<1||mon>12||days.some(d=>Math.abs(d.yc-q.yc)<(q.y1-q.y0)))continue;days.push({day,mon,year:m[3]?+(m[3].length===2?'20'+m[3]:m[3]):0,yc:q.yc,x0:q.x0,x1:q.x1,h:q.y1-q.y0})}
  days.sort((a,b)=>a.yc-b.yc);
  for(const d of days){const t=w.filter(q=>/^\d{1,2}[:.]\d{2}(uhr)?$/i.test(q.t)&&q.yc>d.yc+d.h*.6&&q.yc<d.yc+d.h*3&&q.x1>d.x0-W*.02&&q.x0<d.x1+W*.02).sort((a,b)=>a.yc-b.yc)[0];if(t){const[h,m]=t.t.replace(/uhr/i,'').split(/[:.]/).map(Number);if(h<24&&m<60){d.time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');d.u=t.yc-d.yc}}}
@@ -93,9 +93,24 @@ function scPlan(words,W,now){
  const cards=days.map(d=>{const mid=d.yc+u/2,l=w.filter(q=>Math.abs(q.yc-mid)<u*1.7&&q.x1<x0-W*.01&&!(q.x0>W*.55&&/^(mo|di|mi|do|fr|sa|so)\b[.,]*$/i.test(q.t)));return{d,mid,top:l.filter(q=>q.yc<mid),bot:l.filter(q=>q.yc>=mid)}});
  // Alle Namen beginnen an derselben Kante: was links davon steht, ist das Wappen
  const starts=cards.flatMap(c=>[c.top,c.bot]).map(l=>(l.filter(q=>/\p{L}{2}/u.test(q.t)&&q.x0>W*.07).sort((a,b)=>a.x0-b.x0)[0]||{}).x0).filter(v=>v!=null),left=(scMode(starts,W*.012)||{}).v;
- const name=l=>scName(l.filter(q=>q.x0>=left-W*.012).sort((a,b)=>a.x0-b.x0)).replace(/^v(?=f[BLR]\b)/i,'V'),games=[];let cut=0;
+ const name=l=>scName(l.filter(q=>q.x1>left+W*.02).map(q=>q.x0<left?{...q,x0:left}:q).sort((a,b)=>a.x0-b.x0)).replace(/^v(?=f[BLR]\b)/i,'V'),games=[];let cut=0;
  for(const c of cards){const a=left!=null?name(c.top):'',b=left!=null?name(c.bot):'',d=c.d;if(!/\p{L}{2}/u.test(a)||!/\p{L}{2}/u.test(b)){cut++;continue}
   let year=d.year||([...heads].reverse().find(h=>h.yc<d.yc&&h.m===d.mon)||heads.find(h=>h.m===d.mon)||{}).y;if(!year){const n=now||new Date();year=n.getFullYear();if(new Date(year,d.mon-1,d.day)<n-120*864e5)year++}
   const comp=scName(w.filter(q=>q.yc>c.mid-u*3.4&&q.yc<c.mid-u*1.8&&q.x1<x0-W*.01).sort((p,q)=>p.x0-q.x0)),y=l=>scMed(l.map(q=>q.yc));
   games.push({a,b,ya:y(c.top),yb:y(c.bot),date:[year,d.mon,d.day].map(v=>String(v).padStart(2,'0')).join('-'),time:d.time||'',comp:/\p{L}{3}/u.test(comp)?comp.slice(0,30):''})}
  return{games,cut,left,edge:left-u*.25,pitch:u*2}}
+// Ergebnisse eines Spieltags: je Karte zwei Vereine untereinander (oben Heim), rechts der Endstand oder „Abse.“
+function scResults(words,W){
+ const w=words.filter(q=>(q.c>15||/^\p{Lu}{2,4}$/u.test(q.t))&&q.t).map(q=>({...q,yc:(q.y0+q.y1)/2})).sort((a,b)=>a.yc-b.yc),L=[];
+ for(const q of w){const r=L[L.length-1];if(r&&Math.abs(q.yc-r.yc)<W*.018){r.w.push(q);r.yc=scMed(r.w.map(z=>z.yc))}else L.push({yc:q.yc,w:[q]})}
+ for(const r of L)r.w.sort((a,b)=>a.x0-b.x0);
+ let md=0,title='',end=null,headY=0;
+ for(const r of L){const t=r.w.map(q=>q.t).join(' '),m=/(\d{1,2})\s*[.,]?\s*spieltag/i.exec(t),d=/\d{1,2}\.\d{1,2}\.?\s*[-–—]\s*(\d{1,2})[.,](\d{1,2})/.exec(t);if(m&&!md){md=+m[1];headY=r.yc}if(d&&!end)end={day:+d[1],mon:+d[2]};
+  if(!title&&/liga|klasse|staffel/i.test(t))title=scName(r.w.filter(q=>/^[\p{L}\d][\p{L}\d.\-]+$/u.test(q.t)&&!/^(herren|frauen|damen)$/i.test(q.t))).toLowerCase().replace(/(^|[\s-])\p{L}/gu,c=>c.toUpperCase()).slice(0,30)}
+ const starts=L.map(r=>(r.w.find(q=>/\p{L}{2}/u.test(q.t)&&q.x0>W*.06&&q.x0<W*.3)||{}).x0).filter(v=>v!=null),left=(scMode(starts,W*.012)||{}).v,none={rows:[],md,title,end,cut:0};if(left==null)return none;
+ const N=L.filter(r=>r.yc>headY).map(r=>{const l=r.w.filter(q=>q.x1>left+W*.02&&q.x1<W*.68).map(q=>q.x0<left?{...q,x0:left}:q);return{yc:r.yc,l,name:l.length&&l[0].x0<left+W*.02?scName(l).replace(/^v(?=f[BLR]\b)/i,'V'):''}}).filter(r=>/\p{L}{2}/u.test(r.name));
+ const rows=[];let cut=0;
+ for(let i=0;i<N.length;i++){const a=N[i],b=N[i+1];if(!b||b.yc-a.yc>W*.085){cut++;continue}i++;const mid=(a.yc+b.yc)/2,re=w.filter(q=>q.x0>W*.62&&Math.abs(q.yc-mid)<W*.055).sort((p,q)=>p.x0-q.x0),t=re.map(q=>q.t).join(''),
+  dated=re.some(q=>/\d{1,2}\.\d{1,2}\./.test(q.t)),m=!dated&&/(?:^|\D)(\d{1,2})[:;](\d{1,2})(?!\d)/.exec(t.replace(/[Oo]/g,'0'));
+  rows.push({a:a.name,b:b.name,ya:a.yc,yb:b.yc,x:m?+m[1]:null,y:m?+m[2]:null,note:m?'':/abs|abg/i.test(t)?'abgesagt':/verl/i.test(t)?'verlegt':/aus[gf]/i.test(t)?'ausgefallen':''})}
+ return{rows,md,title,end,cut,left,edge:left-W*.008,pitch:W*.055}}
