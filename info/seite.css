@@ -5,7 +5,7 @@ body{background:#0b1020;color:#fff;font:500 17px/1.5 Barlow,system-ui,sans-serif
 .w{max-width:960px;margin:0 auto;padding:0 20px}
 header,header.w{display:flex;align-items:center;justify-content:space-between;padding-top:16px;padding-bottom:16px}
 .marke{font:400 22px Anton,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-decoration:none}
-.marke i{font-style:normal;color:#5b9bff}
+.marke img{width:36px;height:36px;border-radius:9px;vertical-align:-9px;margin-right:10px}.marke i{font-style:normal;color:#5b9bff}
 #sprache{background:#1b2440;color:#fff;border:0;border-radius:22px;min-width:48px;min-height:44px;font:700 15px Barlow,sans-serif;cursor:pointer}
 .held{text-align:center;padding-top:24px;background:linear-gradient(180deg,#0b1020,#12306b 70%,#0b1020)}
 h1{font:400 44px/1.08 Anton,sans-serif;text-transform:uppercase;letter-spacing:.01em}
