@@ -524,7 +524,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  </div><div class="tools" role="tablist">${Object.entries(TOOLS).map(([k,v])=>`<button role="tab" id="tool-${k}" data-a="tool" data-v="${k}" aria-selected="${tool===k}">${ico(k)}${v}</button>`).join('')}</div></div></div>`},
 match(){return MATCH[mview]()},
 squad(){return`<h2>${S.players.length} Spieler im Kader</h2><p class="mute">Lade einfach ein normales Foto hoch. Die App schneidet auf Wunsch den Hintergrund weg, das sieht auf den Bildern am besten aus.</p>
- <div class="row"><button class="btn" data-a="addp">Spieler hinzufügen</button><button class="btn alt" data-a="paste">Liste einfügen</button>${S.sample?'<button class="btn alt" data-a="clearp">Beispielspieler löschen</button>':''}</div>
+ <div class="row"><button class="btn" data-a="addp">Spieler hinzufügen</button>${luUp('Aus Bildschirmfoto')}<button class="btn alt" data-a="paste">Liste einfügen</button>${S.sample?'<button class="btn alt" data-a="clearp">Beispielspieler löschen</button>':''}</div>
  ${edit==='paste'?`<div class="edit">${BULK(7)}<div class="row"><button class="btn" data-a="bulk">Übernehmen</button><button class="btn alt" data-a="closep">Abbrechen</button></div></div>`:''}
  <div class="sq">${S.players.map(p=>edit===p.id?`<div class="edit"><div class="grid">${inp('pn','p.no',p.no,'Nummer','inputmode="numeric" maxlength="3"')}${inp('pname','p.name',p.name,'Name','maxlength="40"')}</div>
  <div class="row">${p.photo?`<img class="pic" src="${esc(p.photo)}" alt="" style="height:90px">`:''}<label class="up">${p.photo?'Foto ersetzen':'Foto hochladen'}<input id="pf" type="file" accept="image/*" data-f="photo|${p.id}"></label>${manBtn(p)}${p.photo?'<button class="btn alt" data-a="nophoto">Foto entfernen</button>':''}</div>
@@ -592,7 +592,7 @@ async function scGo(files,add){const old_=add&&sc&&sc.st==='ok'?sc:null,had=old_
   if(sc!==me)return;if(!seen)throw new Error('bild');me.st=me.rows.length?'ok':'leer';const o=me.rows.find(r=>scSame(r.name,S.club.name));if(!old_||me.own===''||me.own==='-'&&o)me.own=o?String(o.id):scTake()?'':'-';if(old_){delete me.prev;const n=me.rows.length-had;toast(n===1?'1 neuer Verein dazugekommen.':n?n+tr(' neue Vereine dazugekommen.'):'Auf dem Bild war kein neuer Verein.')}}
  catch(e){if(sc!==me)return;if(old_){sc=old_;toast(e.message==='bild'?'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.':'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.')}else me.st=e.message==='bild'?'bild':'netz'}scLater();scUI()}
 const scTake=()=>!S.club.name.trim()||!!S.sample&&(!!S.league.demo||['FC Nordstern','FC Schalke 04'].includes(S.club.name)); // Beispielverein oder noch keiner: dann wird der gewählte Verein deiner
-function scUI(){const s=sc;if(s.kind){$('#scan').innerHTML=trHtml(s.kind==='res'?rsUI():plUI());return}const B=(a,l,k)=>`<button class="btn${k?'':' alt'}" data-a="${a}">${l}</button>`,more='<label class="up">Anderes Bild<input type="file" accept="image/*" multiple data-f="scan|x"></label>';
+function scUI(){const s=sc;if(s.kind){$('#scan').innerHTML=trHtml(s.kind==='res'?rsUI():s.kind==='lu'?luUI():plUI());return}const B=(a,l,k)=>`<button class="btn${k?'':' alt'}" data-a="${a}">${l}</button>`,more='<label class="up">Anderes Bild<input type="file" accept="image/*" multiple data-f="scan|x"></label>';
  const num=r=>[r.sp!=null?r.sp+' '+tr('Spiele'):'',r.t!=null?r.t+':'+r.g:r.d!=null?signed(r.d):'',r.pts!=null?r.pts+' '+tr('Punkte'):''].filter(Boolean).join(', ');
  $('#scan').innerHTML=trHtml(s.st==='busy'?`<div class="scm"><p role="status">Die Tabelle wird gelesen …</p><p class="mute">Beim ersten Mal dauert es etwas länger. Dein Bild bleibt auf diesem Gerät.</p></div><div class="row">${B('scx','Abbrechen')}</div>`:
  s.st!=='ok'?`<div class="scm"><p role="status">${{leer:'Auf diesem Bild habe ich keine Tabelle gefunden.',bild:'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.',netz:'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.'}[s.st]}</p>${s.st==='leer'?'<p class="mute">Mach das Bildschirmfoto so, dass alle Vereinsnamen ganz zu sehen sind.</p>':''}</div><div class="row">${B('scx','Abbrechen')}${more}</div>`:
@@ -694,6 +694,40 @@ function rsPut(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner
   else{const v={a,b,x:done_?q.x:null,y:done_?q.y:null};if(at<0)r.g.push(v);else if(done_)r.g[at]=v}}
  rsel=r.id;S.ui.rid=r.id;scClose();S.ui.tab='league';lview='res';edit=ng=null;pair='';done();scrollTo(0,0);toast(rows.length===1?'1 Ergebnis übernommen.':tr('# Ergebnisse übernommen.').replace('#',rows.length),o)}
 
+/* Kader und Aufstellung aus Bildschirmfotos: lesen, zeigen, übernehmen */
+const luUp=(l,k)=>`<label class="up${k||''}">${l}<input type="file" accept="image/*" multiple data-f="lu|x"></label>`;
+const demoP=()=>S.players.filter(p=>/^p\d+$/.test(p.id));
+async function luGo(files,add){const old_=add&&sc&&sc.kind==='lu'&&sc.st==='ok'?sc:null,had=old_?old_.rows.length:0,me=sc=old_?{...old_,st:'busy',prev:old_,rows:old_.rows.map(r=>({...r}))}:{kind:'lu',st:'busy',rows:[],start:false,line:true,demo:true,other:'',no:0,gone:[]};$('#scan').hidden=false;document.body.style.overflow='hidden';scUI();let seen=0;
+ try{for(const f of files){let c;try{[c]=await shrink(f,2600)}catch(e){continue}seen++;const w=await scWords(c);if(sc!==me)return;const r=scLineup(w,c.width),x=c.getContext('2d'),W=c.width;
+   const px=(a,b)=>x.getImageData(Math.max(0,Math.min(W-1,Math.round(a))),Math.max(0,Math.min(c.height-1,Math.round(b))),1,1).data,satt=d=>Math.max(d[0],d[1],d[2])-Math.min(d[0],d[1],d[2])>60;
+   // Grünes Dreieck an der Nummer: Torwart (erste Zeile) oder Kapitän
+   r.rows.forEach((g,i)=>{const mark=[.945,.955].some(a=>[.018,.028,.036].some(b=>satt(px(W*a,g.ny+W*b))));const key=scKey(g.name);if(me.gone.includes(key))return;const q=me.rows.find(q=>scKey(q.name)===key||q.key===key);
+    if(q){if(!q.no&&g.no)q.no=g.no}else me.rows.push({key,name:g.name,no:g.no,bench:g.bench,capt:mark&&i>0&&!g.bench,id:me.no++})});
+   // Wurde aus Versehen die Mannschaft des Gegners offen gelassen? Der gewählte Reiter ist farbig hinterlegt
+   if(r.head&&r.head.length){const y=Math.max(...r.head.map(q=>q.y1))+W*.02,side=[.06,.94].map(a=>satt(px(W*a,y)));if(side[0]!==side[1]){const n=scName(r.head.filter(q=>(q.x0+q.x1)/2<W/2!==side[0]).sort((p,q)=>p.x0-q.x0));if(n&&S.club.name&&scSame(n,S.club.name))me.other=n}}
+   me.start=me.start||r.start;c.width=0}
+  if(sc!==me)return;if(!seen)throw new Error('bild');me.st=me.rows.length?'ok':'leer';
+  if(old_){delete me.prev;const k=me.rows.length-had;toast(k===1?'1 neuer Spieler dazugekommen.':k?tr('# neue Spieler dazugekommen.').replace('#',k):'Auf dem Bild war kein neuer Spieler.')}}
+ catch(e){if(sc!==me)return;if(old_){sc=old_;toast(e.message==='bild'?'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.':'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.')}else me.st=e.message==='bild'?'bild':'netz'}scLater();scUI()}
+function luUI(){const s=sc,B=(a,l,k)=>`<button class="btn${k?'':' alt'}" data-a="${a}">${l}</button>`;
+ if(s.st==='busy')return`<div class="scm"><p role="status">Die Spieler werden gelesen …</p><p class="mute">Beim ersten Mal dauert es etwas länger. Dein Bild bleibt auf diesem Gerät.</p></div><div class="row">${B('scx','Abbrechen')}</div>`;
+ if(s.st!=='ok')return`<div class="scm"><p role="status">${{leer:'Auf diesem Bild habe ich keine Spieler gefunden.',bild:'Dieses Bild lässt sich nicht öffnen. Nimm ein JPG oder PNG.',netz:'Das Lesen hat nicht geklappt. Prüfe deine Internetverbindung und versuch es noch einmal.'}[s.st]}</p>${s.st==='leer'?'<p class="mute">Am besten klappt ein Bildschirmfoto vom Reiter „Aufstellung“ bei FUSSBALL.DE.</p>':''}</div><div class="row">${B('scx','Abbrechen')}${luUp('Anderes Bild')}</div>`;
+ const chip=(a,on,l)=>`<button class="chip" data-a="${a}" aria-pressed="${on}">${l}</button>`,row=r=>`<div><span class="rsl"><input class="rsn" data-sc="m${r.id}" value="${esc(r.no)}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Nummer"><input data-sc="v${r.id}" value="${esc(r.name)}" maxlength="40" autocomplete="off" aria-label="Name">${r.capt?'<b class="cap">C</b>':''}</span><button class="ic" data-a="ludel" data-v="${r.id}" aria-label="Spieler weglassen">×</button></div>`,
+ a=s.rows.filter(r=>!r.bench),b=s.rows.filter(r=>r.bench);
+ return`<div class="scl"><h2 id="sch">${s.rows.length===1?tr('1 Spieler gefunden'):tr('# Spieler gefunden').replace('#',s.rows.length)}</h2><p class="mute">Schau kurz drüber. Namen und Nummern kannst du hier gleich verbessern.</p>
+ ${s.other?`<p class="warn">${esc(tr('Das sieht nach der Aufstellung des Gegners aus. Tippe dort oben auf deine Mannschaft und mach das Bild neu.'))}</p>`:''}
+ <div class="sug">${s.start?chip('luline',s.line,'Als Aufstellung übernehmen'):''}${demoP().length?chip('ludemo',s.demo,'Beispielspieler löschen'):''}</div>
+ <div class="scm2"><label class="up">Weiteres Bild dazunehmen<input type="file" accept="image/*" multiple data-f="lu|add"></label></div>
+ ${a.length?`<div class="scr rsr">${s.start?`<h3>${tr('Startelf')} (${a.length})</h3>`:''}${a.map(row).join('')}</div>`:''}${b.length?`<div class="scr rsr"><h3>${tr('Ersatzbank')} (${b.length})</h3>${b.map(row).join('')}</div>`:''}</div><div class="row scb">${B('scx','Abbrechen')}${B('luok','Übernehmen',1)}</div>`}
+function luPut(){const rows=sc.rows.filter(r=>r.name.trim());if(!rows.length)return;
+ sync();const o=snap();if(sc.demo&&demoP().length){S.players=S.players.filter(p=>!/^p\d+$/.test(p.id));S.match.goals=[];S.match.lineup=S.match.lineup.map(i=>P_(i)?i:'');S.match.capt='';S.sample=false;if(S.club.coach==='Ralf Beispiel')S.club.coach=''}
+ let add=0,capt='';const ids=[];
+ for(const r of rows){const k=scKey(r.name);let p=S.players.find(p=>scKey(p.name)===k);if(p){if(r.no)p.no=r.no}else{p={id:uid(),no:r.no,name:r.name.trim().slice(0,40),photo:'',cut:false,zoom:1,oy:.2};S.players.push(p);add++}
+  if(!r.bench)ids.push(p.id);if(r.capt)capt=p.id}
+ S.players.sort((a,b)=>(+a.no||999)-(+b.no||999));
+ if(sc.start&&sc.line&&ids.length){S.match.lineup=ids.slice(0,11);if(capt)S.match.capt=capt}
+ const lined=sc.start&&sc.line;fill();scClose();S.ui.tab='squad';edit=null;done();scrollTo(0,0);toast((!add?tr('Der Kader ist aktuell.'):add===1?tr('1 Spieler neu im Kader.'):tr('# Spieler neu im Kader.').replace('#',add))+(lined?' '+tr('Die Aufstellung steht.'):''),o)}
+
 const scCol=r=>{const[a,b,c]=r.cols||[];return a?[a,b||'#ffffff',...(c?[c]:[])]:[...NEUTRAL]};
 function scClose(){const b=sc&&sc.st==='busy';sc=null;$('#scan').hidden=true;$('#scan').innerHTML='';document.body.style.overflow='';if(b)scEnd()}
 function scPut(){const o=snap(),l=S.league,rows=sc.rows.filter(r=>r.name.trim()),full=rows.some(r=>r.pts!=null),take=scTake();
@@ -710,6 +744,9 @@ const ACT={
 intro(){intro()},
 scx(){if(sc&&sc.prev){sc=sc.prev;scEnd();return scUI()}scClose()},
 scdel(i){const x=sc.rows.find(r=>String(r.id)===i);if(x)sc.gone.push(x.raw);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(sc.own===i)sc.own='';if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
+luline(){const t=$('.scl'),y=t.scrollTop;sc.line=!sc.line;scUI();$('.scl').scrollTop=y},ludemo(){const t=$('.scl'),y=t.scrollTop;sc.demo=!sc.demo;scUI();$('.scl').scrollTop=y},
+ludel(i){const r=sc.rows.find(r=>String(r.id)===i);if(r)sc.gone.push(r.key);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
+luok(){luPut()},
 rsin(){const t=$('.scl'),y=t?t.scrollTop:0;sc.inTab=!sc.inTab;scUI();$('.scl').scrollTop=y},
 rsdel(i){const r=sc.rows.find(r=>String(r.id)===i);if(r)sc.gone.push(r.key);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
 rsok(){rsPut()},
@@ -858,6 +895,7 @@ const set=(e)=>{const t=e.target,d=t.dataset;
  if(d.ty){const u=S.ui;u.ty={...u.ty,[u.tpl]:{...(u.ty||{})[u.tpl],[d.ty]:v5(t.value)}};return e.type==='change'?done():(save(),paint())}
  if(d.cap){capE[capNow().body]=t.value;return}
  if(d.tags!=null){const o=capNow().tags;S.tags=t.value;const n=capNow();if(capE[n.body]!=null)capE[n.body]=capE[n.body].includes(o)?capE[n.body].replace(o,()=>n.tags):capE[n.body]+'\n\n'+n.tags;$('#cap').value=capFull();return save()}
+ if(d.sc&&sc.kind==='lu'){const r=sc.rows.find(r=>String(r.id)===d.sc.slice(1));if(d.sc[0]==='m')r.no=t.value.replace(/\D/g,'');else r.name=t.value;return}
  if(d.sc&&sc.kind==='res'){const k=d.sc;if(k==='own'){sc.own=t.value;return}if(k==='md'){sc.md=+t.value.replace(/\D/g,'')||0;const r=rsFind(sc.md);sc.inTab=r?!!r.inTab:rsHas(sc);const c=$('[data-a=rsin]');c.setAttribute('aria-pressed',sc.inTab);c.parentNode.nextElementSibling.textContent=tr(sc.inTab?'Die Tabelle bleibt, wie sie ist.':'Die Tabelle rechnet diese Ergebnisse dazu.');return}
   const team=k[0]==='t',s=team?k[1]:k[0],r=sc.rows.find(r=>String(r.id)===k.slice(team?2:1));
   if(!team){r[s]=int(t.value);return}const alt=r[s],n=t.value,key=scKey(alt);if(sc.crests[key])sc.crests[scKey(n)]=sc.crests[key];r[s]=n;const e=$('#scown'),q=[...e.options].find(q=>q.value===alt);if(q){q.value=q.textContent=n;if(sc.own===alt)sc.own=n}return}
@@ -875,6 +913,7 @@ document.addEventListener('change',e=>e.target.dataset.f?upload(e.target):set(e)
 // Wird die Ansicht neu gezeichnet, solange die Fotoauswahl offen ist, meldet sich das alte Feld nur noch direkt
 document.addEventListener('click',e=>{const t=e.target;if(t.type==='file')t.onchange=()=>{if(!document.contains(t))upload(t)}});
 async function upload(t){const f=t.dataset.f;const file=t.files[0];if(!file)return;const[k,w]=f.split('|');
+ if(k==='lu'){const l=[...t.files];t.value='';return l.length?luGo(l,w==='add'):0}
  if(k==='res'){const l=[...t.files];t.value='';return l.length?rsGo(l,w==='add'):0}
  if(k==='plan'){const l=[...t.files];t.value='';return l.length?plGo(l,w==='add'):0}
  if(k==='scan'){const l=[...t.files];t.value='';return l.length?scGo(l,w==='add'):0}

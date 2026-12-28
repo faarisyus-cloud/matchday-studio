@@ -114,3 +114,19 @@ function scResults(words,W){
   dated=re.some(q=>/\d{1,2}\.\d{1,2}\./.test(q.t)),m=!dated&&/(?:^|\D)(\d{1,2})[:;](\d{1,2})(?!\d)/.exec(t.replace(/[Oo]/g,'0'));
   rows.push({a:a.name,b:b.name,ya:a.yc,yb:b.yc,x:m?+m[1]:null,y:m?+m[2]:null,note:m?'':/abs|abg/i.test(t)?'abgesagt':/verl/i.test(t)?'verlegt':/aus[gf]/i.test(t)?'ausgefallen':''})}
  return{rows,md,title,end,cut,left,edge:left-W*.008,pitch:W*.055}}
+// Aufstellung: je Zeile ein Spieler (Foto, Name, rechts die Nummer), darüber „Startaufstellung“ und „Ersatzbank“
+function scLineup(words,W){
+ const w=words.filter(q=>q.t).map(q=>({...q,yc:(q.y0+q.y1)/2})).sort((a,b)=>a.yc-b.yc),good=w.filter(q=>q.c>20||/^\p{Lu}\p{L}+$/u.test(q.t)),L=[];
+ for(const q of good){const r=L[L.length-1];if(r&&Math.abs(q.yc-r.yc)<W*.025){r.w.push(q);r.yc=scMed(r.w.map(z=>z.yc))}else L.push({yc:q.yc,w:[q]})}
+ for(const r of L)r.w.sort((a,b)=>a.x0-b.x0);
+ const txt=r=>r.w.map(q=>q.t).join(' '),start=L.find(r=>/startaufstellung|startelf/i.test(txt(r))),bench=L.find(r=>/ersatzbank|auswechselspieler|ersatzspieler/i.test(txt(r))),coach=L.find(r=>/^(trainer|betreuer|cheftrainer)/i.test(txt(r))),
+  from=start?start.yc:bench?0:-1,first=r=>r.w.find(q=>q.x0>W*.11&&q.x0<W*.3&&/\p{L}{2}/u.test(q.t)),
+  body=L.filter(r=>r.yc>from&&r!==bench&&r!==start&&(!coach||r.yc<coach.yc)),left=(scMode(body.map(r=>(first(r)||{}).x0).filter(v=>v!=null),W*.015)||{}).v;
+ if(left==null)return{rows:[],start:!!start};
+ const rows=[];
+ for(const r of body){const f=first(r);if(!f||Math.abs(f.x0-left)>W*.02)continue;const name=scName(r.w.filter(q=>q.x0>=left-W*.015&&q.x1<W*.8&&/\p{L}/u.test(q.t)));if(name.replace(/[^\p{L}]/gu,'').length<3||/^(jetzt|die heimat|anzeige)/i.test(name))continue;
+  const n=w.filter(q=>q.x0>W*.85&&Math.abs(q.yc-r.yc)<W*.035&&/^\d/.test(q.t)).sort((a,b)=>a.x0-b.x0)[0];
+  rows.push({name,no:n?/^\d{1,2}/.exec(n.t)[0]:'',bench:!!bench&&r.yc>bench.yc,y:r.yc,ny:n?n.yc:r.yc})}
+ // Die Überschriften der beiden Mannschaften, um zu merken, wessen Aufstellung offen ist
+ const head=start&&L.filter(r=>r.yc<start.yc).pop();
+ return{rows,start:!!start,left,head:head?head.w:[]}}
