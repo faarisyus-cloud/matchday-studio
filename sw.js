@@ -18,7 +18,7 @@ async function merke(html){
 self.addEventListener('install',e=>e.waitUntil(hole(abs('./')).then(merke).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k!==APP&&k!==GROSS).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),root=self.registration.scope;
- if(q.method!=='GET'||!q.url.startsWith(root))return;
+ if(q.method!=='GET'||!q.url.startsWith(root)||q.url.startsWith(root+'info/'))return; // die Werbeseite kommt immer frisch aus dem Netz
  const pfad=u.pathname.slice(new URL(root).pathname.length);
  if(q.mode==='navigate'&&(pfad===''||pfad==='index.html')){
   const netz=fetch(q.url,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r});

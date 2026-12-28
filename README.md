@@ -20,3 +20,4 @@ Web-App, mit der Fußballvereine Spieltag-Grafiken erstellen: Verein anlegen, Ka
 - `sw.js`: hält die App für den Start ohne Internet auf dem Gerät. Neue Bilder in `bg/` oder `intro/` dort in die Liste schreiben.
 - `bg/`: fertige Hintergrundfotos (KI-erzeugt), Liste in `backgrounds.js`.
 - `intro.js`: Einleitung beim ersten Start (Merker `intro` in localStorage), auch über die Einstellungen. Die Bilder darin sind echt und mit dem erfundenen Beispielverein gezeichnet. Die Spielerfotos in `intro/` (auch im Beispiel der App) sind KI-erzeugt (keine echten Personen) und freigestellt.
+- `info/`: Werbeseite mit Beispielbildern. `impressum.html` und `datenschutz.html` sind Entwürfe mit Platzhaltern und noch nicht verlinkt.
