@@ -181,11 +181,10 @@ function glyphs(){ // Schriften und Sonderzeichen in Namen nachladen, eigene Sch
  const l=[...FT,...own].map(f=>{const k=f.join(),t=all.filter(c=>!(seen[k]||'').includes(c)).join('');seen[k]=(seen[k]||'')+t;return t&&document.fonts.load(font(f,40),t).catch(()=>{})}).filter(Boolean);
  if(l.length)Promise.all(l).then(()=>{for(const k in capR)delete capR[k];paint()})}
 function paint(){glyphs();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
- const l=$('#logo').getContext('2d');l.clearRect(0,0,162,162);g=l;P={bg:tone==='color'||look==='dark'?appCols()[0]:SURF[tone],fg:'#fff',ac:'#fff'};crest(team(S.club),81,81,158);
+ const l=$('#logo').getContext('2d');l.clearRect(0,0,162,162);g=l;P={bg:appCols()[0],fg:'#fff',ac:'#fff'};crest(team(S.club),81,81,158);
  const v=$('#view');if(v)render(v,S.ui,1080);
  clearTimeout(tt);tt=setTimeout(()=>{document.querySelectorAll('[data-th]').forEach(c=>{if(c.getClientRects().length){const o=JSON.parse(c.dataset.th);render(c,{...(o.tpl&&!o.pid?uiOf(o.tpl):S.ui),...o},+c.dataset.w||260)}});document.querySelectorAll('[data-bgth]').forEach(c=>{const i=c.dataset.bgth,im=MOTIFS[i]?bgPic(i):img(S.bgs.find(b=>b.id===i)?.src);if(im){const w=ways(S.club.c);g=c.getContext('2d');P=w[S.ui.way]||w[0];D={bg:{...bgSet(i),img:im}};bgIn(0,0,180,240)}});const soft=getComputedStyle(document.documentElement).getPropertyValue('--soft').trim();document.querySelectorAll('[data-cr]').forEach(c=>{const k=c.dataset.cr,t=k==='club'?S.club:k==='opp'?S.match.opp:tm(k);if(!t)return;g=c.getContext('2d');g.clearRect(0,0,132,132);P={bg:c.dataset.on?S.club.c[0]:soft,fg:'#fff',ac:'#fff'};crest(team(t),66,66,126)});
-  document.querySelectorAll('[data-sh]').forEach(c=>{const p=P_(c.dataset.sh);if(!p)return;g=c.getContext('2d');g.clearRect(0,0,240,272);D={club:{c:S.club.c}};shirt(120,4,232,p.no,last(p.name),soft)});
-  const he=$('#herobg');if(he){g=he.getContext('2d');const c=appCols()[0];P={bg:c,glow:c};D={bg:{img:motif('stadion'),x:.5,y:.25,z:1,tint:.8}};bgIn(0,0,900,640);const q=g.createLinearGradient(0,0,0,640);q.addColorStop(0,alpha(c,1));q.addColorStop(.35,alpha(c,.5));q.addColorStop(1,alpha(c,.62));g.fillStyle=q;g.fillRect(0,0,900,640)}},v?60:0)})}
+  document.querySelectorAll('[data-sh]').forEach(c=>{const p=P_(c.dataset.sh);if(!p)return;g=c.getContext('2d');g.clearRect(0,0,240,272);D={club:{c:S.club.c}};shirt(120,4,232,p.no,last(p.name),soft)});},v?60:0)})}
 
 /* ---------- Bildschirm „Frei gestalten“ ---------- */
 // S.ui.fx[Vorlage]={m:{'Stil|Format':{Teil:Änderung}},ex:[eigene Texte und Bilder]}. Die Lage gilt je Stil und Format, weil jeder Stil anders aufgebaut ist.
@@ -305,36 +304,32 @@ const IC={kamera:'M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 /* Aussehen der App: gilt für das Gerät, nicht für den Verein */
 // Design (Aufbau) und Farbe sind getrennt wählbar; accent '' = Vereinsfarbe
-const LOOKS={dark:'Bühne',club:'Spieltag',light:'Kacheln'},TONES={dark:'Dunkel',light:'Hell',color:'Farbig'},SURF={dark:'#17181b',light:'#ffffff',color:'#ffffff'};
+const TONES={dark:'Dunkel',light:'Hell',color:'Farbig'},SURF={dark:'#17181b',light:'#ffffff',color:'#ffffff'};
 const ACCENTS=['#1f6feb','#c8102e','#12994f','#f2b705','#ec6608','#e6007e','#6a1b9a','#111111'];
-let look=document.documentElement.dataset.look,tone=document.documentElement.dataset.tone,accent='';if(!LOOKS[look])look='dark';if(!TONES[tone])tone='dark';
+let tone=document.documentElement.dataset.tone,accent='';if(!TONES[tone])tone='dark';
 try{const a=localStorage.getItem('accent');if(/^#[0-9a-f]{6}$/i.test(a||''))accent=a}catch(e){}
 const appCols=()=>accent?[accent,'#ffffff']:S.club.c;
-const keepLook=()=>{try{localStorage.setItem('look',look);localStorage.setItem('tone',tone);localStorage.setItem('accent',accent)}catch(e){}ui()};
+const keepLook=()=>{try{localStorage.setItem('tone',tone);localStorage.setItem('accent',accent)}catch(e){}ui()};
 function dress(){
  const R=document.documentElement,cs=appCols(),c=cs[0],main=cs.find(x=>lum(x)<.8&&lum(x)>.012),sf=SURF[tone];
  const lift=(a,to,min)=>{for(let t=0;t<1;t+=.08){const m=mix(a,to,t);if(con(m,sf)>=min)return m}return to};
  const acc=tone==='light'?(main?lift(main,'#0f1114',4.5):'#0f1114'):tone==='dark'?(main?lift(main,'#ffffff',3):'#ffffff'):cs.find(x=>con(x,sf)>=1.2)||'#12161c';
  const v={club:c,onclub:best(c,[cs[1]||'#ffffff'],4.5),acc,onacc:tone==='light'?'#ffffff':best(acc,[...cs,'#ffffff'],4.5),act:tone==='dark'?'#ffffff':tone==='light'?'#0f1114':lift(main||c,'#12161c',4.5),tint:mix(main||'#8a9099',sf,tone==='dark'?.72:.8)};
- if(accent)v.act=acc;R.setAttribute('data-own',accent?'1':'0');R.dataset.look=look;R.dataset.tone=tone;for(const k in v)R.style.setProperty('--'+k,v[k]);
+ if(accent)v.act=acc;R.setAttribute('data-own',accent?'1':'0');R.dataset.tone=tone;for(const k in v)R.style.setProperty('--'+k,v[k]);
  if(tone==='color')R.style.setProperty('--soft',mix(main||'#8a9099','#ffffff',.9));else R.style.removeProperty('--soft');
- $('meta[name=theme-color]').content=tone==='color'||look==='dark'?c:sf}
+ $('meta[name=theme-color]').content=c}
 let navHtml='';
 function shell(){
  dress();const setup=S.ui.tab==='setup',m=S.match;document.body.dataset.tab=S.ui.tab;tipUI();
  $('#cname').textContent=S.club.name||tr('Dein Verein');$('#mline').textContent=setup?tr('Einrichtung'):tr(m.home?'gegen ':'bei ')+(m.opp.name||'…')+(m.time?', '+m.time:'');
- const post=look==='dark'&&S.ui.tab==='start';document.body.classList.toggle('post',post);if(post){$('#cname').textContent=tr('Was willst du posten?');
+ const post=S.ui.tab==='start';document.body.classList.toggle('post',post);if(post){$('#cname').textContent=tr('Was willst du posten?');
   $('#mline').textContent=m.opp.name?[m.date?(d=>d.toLocaleDateString(LANG==='de'?'de-DE':'en-GB',Math.abs(d-new Date(today()+'T12:00'))<6.5*864e5&&m.date>=today()?{weekday:'long'}:{weekday:'short',day:'numeric',month:'short'}))(new Date(m.date+'T12:00')):'',m.time&&m.time+(LANG==='de'?' Uhr':'')].filter(Boolean).join(', ')+' '+tr(m.home?'gegen ':'bei ')+m.opp.name:S.club.name}
  $('#nav').hidden=setup;const nv=Object.entries(TABS).map(([k,v])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${(UNTER[S.ui.tab]||S.ui.tab)===k}">${tabT(k)}</button>`).join('');if(nv!==navHtml)$('#nav').innerHTML=navHtml=nv; // sonst geht ein Tipp auf den Reiter verloren, während ein Feld verlassen wird
  $('#gear').hidden=setup;$('#gear').setAttribute('aria-label',tr('Einstellungen'));$('#gear').setAttribute('aria-pressed',S.ui.tab==='settings');
  $('#lang').hidden=!setup;$('#lang').textContent=LANG==='de'?'EN':'DE';$('#lang').setAttribute('aria-label',LANG==='de'?'Switch to English':'Auf Deutsch umstellen')}
 // Kleine Abbilder der drei Designs: [oben, links, Breite, Höhe, Farbe] in Prozent, in der gewählten Farbe
-const lookPic=k=>{const cs=appCols(),c=cs[0],dk=tone==='dark',bg=SURF[tone],soft=dk?'#33363d':'#e3e6e9',ink=dk?'#ffffff':'#0f1114',on=best(c,[cs[1]||'#ffffff'],3),t=mix(cs.find(x=>lum(x)<.8&&lum(x)>.012)||'#8a9099',bg,dk?.72:.8);
- const L={dark:[[0,0,100,24,c],[9,10,56,7,on],...[31,47,63].flatMap(y=>[[y,10,16,12,c],[y+3,34,38,5,ink]])],club:[[0,0,100,40,c],[13,16,20,14,on],[13,64,20,14,on],[48,10,24,32,c],[48,39,24,32,c],[48,68,24,32,c]],light:[[8,10,58,8,ink],[22,10,38,28,t],[22,52,38,28,soft],[54,10,38,28,c],[54,52,38,28,t]]}[k];
- return`<span style="background:${bg}">${[...L,...(tone==='color'&&k!=='club'?[[0,0,100,6,c]]:[]),[90,10,80,2.5,dk?'#4a4d55':'#c3c7cc']].map(([y,x,w,h,f])=>`<i style="top:${y}%;left:${x}%;width:${w}%;height:${h}%;background:${f}"></i>`).join('')}</span>`};
 const tonePic=k=>`<i class="tp_" style="background:${SURF[k]}">${k==='color'?`<i style="background:${esc(appCols()[0])}"></i>`:''}</i>`;
-const lookUI=()=>`<h3>Design</h3><div class="looks">${Object.entries(LOOKS).map(([k,v])=>`<button class="look" data-a="look" data-v="${k}" aria-pressed="${look===k}">${lookPic(k)}${v}</button>`).join('')}</div>
- <h3>Hintergrund</h3><div class="sug">${Object.entries(TONES).map(([k,v])=>`<button class="chip" data-a="tone" data-v="${k}" aria-pressed="${tone===k}">${tonePic(k)}${v}</button>`).join('')}</div>
+const lookUI=()=>`<h3>Hintergrund</h3><div class="sug">${Object.entries(TONES).map(([k,v])=>`<button class="chip" data-a="tone" data-v="${k}" aria-pressed="${tone===k}">${tonePic(k)}${v}</button>`).join('')}</div>
  <h3>Farbe der App</h3><div class="sug sw"><button class="chip" data-a="accent" data-v="" aria-pressed="${!accent}">Vereinsfarbe</button>${ACCENTS.map(x=>`<button class="dot" style="background:${x}" data-a="accent" data-v="${x}" aria-label="Farbe ${x}" aria-pressed="${accent===x}"></button>`).join('')}<label class="up" for="accown">Eigene Farbe<input type="color" id="accown" data-accent value="${esc(accent||S.club.c[0])}"></label></div>`;
 const GROUPS={vor:['Vor dem Spiel','Vorher',['spieltag','aufstellung','anpfiff','absage']],live:['Während des Spiels','Live',['tor','wechsel','karte','halbzeit']],nach:['Nach dem Spiel','Danach',['endstand','motm','ergebnisse','tabelle']],team:['Rund ums Team','Team',['neu','geburtstag']]};
 let allT=false,allG=false,cview='',tool='',bggr='',justGoal=null; // justGoal: das eben gezählte Tor, Änderungen im Bild gehören dazu
@@ -349,15 +344,8 @@ const thumb=(k,w=260)=>`<canvas data-th='{"tpl":"${k}","fmt":"story"}' data-w="$
 // Startseite: die fünf häufigsten Bilder zuerst, der Rest klappt auf
 const MAIN={spieltag:'Datum, Uhrzeit, Gegner',aufstellung:'Deine Startelf',tor:'Schütze antippen, fertig',endstand:'Nach dem Abpfiff',neu:'Ein neuer Spieler ist da'},
  MORET={anpfiff:'Gleich geht es los',absage:'Das Spiel fällt aus',wechsel:'Wer kommt, wer geht',karte:'Gelb oder Rot',halbzeit:'Der Stand zur Pause',motm:'Wer war der Beste?',ergebnisse:'Alle Spiele vom Spieltag',tabelle:'So steht ihr in der Liga',geburtstag:'Glückwunsch vom Verein'};
-const START={
-dark(){const m=S.match,rest=Object.values(GROUPS).flatMap(g=>g[2]).filter(k=>!MAIN[k]),z=(at,t,d,pic)=>`<button class="lz" ${at}><span class="lp">${pic}</span><span class="lt"><b>${t}</b>${d?`<span>${d}</span>`:''}</span>${ico('pfeil')}</button>`,row=k=>z(k==='tor'&&m.gid&&S.players.length?'data-a="goalv"':`data-a="ui" data-v="tpl,${k}"`,TPL[k].n,MAIN[k]||MORET[k],thumb(k,168));
- return`${m.opp.name?'':'<button class="teil neu" data-a="newmatch">Spiel eintragen</button>'}<div class="ll">${Object.keys(MAIN).map(row).join('')}${m.opp.name?z('data-a="paket"','Spieltag-Paket','Alle Bilder zum Spiel auf einmal',thumb('anpfiff',168)):''}${allT?rest.map(row).join(''):`<button class="lz lm" data-a="allt" id="allt"><span class="lt"><b>Weitere Bilder</b><span>Wechsel, Karte, Tabelle, Geburtstag und mehr</span></span>${ico('down')}</button>`}</div>`},
-club(){const m=S.match,a=m.home?['club','opp']:['opp','club'],cr=k=>`<canvas data-cr="${k}" data-on="1" width="132" height="132" aria-hidden="true"></canvas>`,d=m.date?new Date(m.date+'T12:00').toLocaleDateString(LANG==='de'?'de-DE':'en-GB',{weekday:'long',day:'numeric',month:'short'}):tr('Ohne Datum');
- return`<div class="hero"><canvas id="herobg" width="900" height="640" aria-hidden="true"></canvas>${m.opp.name?`<div class="vs">${cr(a[0])}<div><b>${esc(m.time||'VS')}</b>${esc(d)}</div>${cr(a[1])}</div><button class="btn" data-a="ui" data-v="tpl,spieltag">Spieltag posten</button>`:'<div class="vs"><div><b>Nächstes Spiel</b></div></div><button class="btn" data-a="newmatch">Spiel eintragen</button>'}</div>
- <div class="under">${Object.values(GROUPS).map(([n,,l])=>`<h2>${n}</h2><div class="strip">${l.map(k=>`<button class="mini" data-a="ui" data-v="tpl,${k}">${thumb(k)}${TPL[k].n}</button>`).join('')}</div>`).join('')}</div>`},
-light(){const m=S.match,d=m.date&&new Date(m.date+'T12:00').toLocaleDateString(LANG==='de'?'de-DE':'en-GB',{weekday:'long',day:'numeric',month:'short'});
- return`<h2 class="big">Was postest du heute?</h2><button class="next" ${m.gid?`data-a="open" data-v="${m.gid}"`:'data-a="newmatch"'}>${m.opp.name?`<canvas data-cr="opp" width="132" height="132" style="width:42px;height:42px" aria-hidden="true"></canvas><span>${esc(tr(m.home?'gegen ':'bei ')+m.opp.name)}<span class="mute">${esc([d||tr('Ohne Datum'),m.time&&m.time+(LANG==='de'?' Uhr':'')].filter(Boolean).join(', '))}</span></span>`:'<span>Spiel eintragen</span>'}${ico('right')}</button>
- <div class="tiles">${Object.values(GROUPS).flatMap(x=>x[2]).map(k=>`<button class="tl" data-a="ui" data-v="tpl,${k}"><b>${TPL[k].n}</b>${thumb(k)}</button>`).join('')}</div>`}};
+const startUI=()=>{const m=S.match,rest=Object.values(GROUPS).flatMap(g=>g[2]).filter(k=>!MAIN[k]),z=(at,t,d,pic)=>`<button class="lz" ${at}><span class="lp">${pic}</span><span class="lt"><b>${t}</b>${d?`<span>${d}</span>`:''}</span>${ico('pfeil')}</button>`,row=k=>z(k==='tor'&&m.gid&&S.players.length?'data-a="goalv"':`data-a="ui" data-v="tpl,${k}"`,TPL[k].n,MAIN[k]||MORET[k],thumb(k,168));
+ return`${m.opp.name?'':'<button class="teil neu" data-a="newmatch">Spiel eintragen</button>'}<div class="ll">${Object.keys(MAIN).map(row).join('')}${m.opp.name?z('data-a="paket"','Spieltag-Paket','Alle Bilder zum Spiel auf einmal',thumb('anpfiff',168)):''}${allT?rest.map(row).join(''):`<button class="lz lm" data-a="allt" id="allt"><span class="lt"><b>Weitere Bilder</b><span>Wechsel, Karte, Tabelle, Geburtstag und mehr</span></span>${ico('down')}</button>`}</div>`};
 const sel=(id,path,list,val,l)=>`<label for="${id}">${l}<select id="${id}" data-s="${path}">${list}</select></label>`;
 const inp=(id,path,val,l,x='')=>`<label for="${id}">${l}<input id="${id}" data-s="${path}" value="${esc(val)}" ${x}></label>`;
 const none=v=>`<option value=""${v?'':' selected'}>Keine Angabe</option>`+pls(v);
@@ -516,7 +504,7 @@ setup(){const k=S.ui.step,m=S.match,l=S.league,nav=(t,back=1)=>`<div class="row 
  `<h2>Wer spielt mit?</h2>
  ${S.players.length?got(tr('# Spieler im Kader').replace('#',S.players.length)+': '+S.players.map(p=>last(p.name)).join(', '))+`<div class="row">${luUp('Weiteres Bild')}</div>`:quick('Mach ein Bildschirmfoto vom Kader oder einer Aufstellung bei FUSSBALL.DE oder Transfermarkt: Die Spieler sind dann angelegt.',luUp('Kader hochladen'))}
  <div style="margin-top:16px">${BULK(5)}</div><p class="mute">Oder kopiere die Liste einfach aus WhatsApp oder den Notizen. Fotos fügst du danach unter „Verein“ hinzu.</p>${nav('Fertig')}`}</div>`},
-start(){const m=S.match,tor=m.gid&&m.date===today();return bakUI()+nextUI()+(m.opp.name&&look!=='dark'?`<div class="akt">${tor?`<button class="btn goalb" data-a="goalv">${ico('match')}Tor eintragen</button>`:''}<button class="btn alt pkk" data-a="paket">Spieltag-Paket</button></div>`:'')+START[look]()},
+start(){return bakUI()+nextUI()+startUI()},
 goal(){return goalView()},
 make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  const th=(k,v,l,on,o)=>`<button class="th" data-a="ui" data-v="${k},${v}" aria-pressed="${on}"><canvas data-th='${JSON.stringify(o)}' width="260" height="${Math.round(260*FORMATS[u.fmt].h/1080)}" aria-hidden="true"></canvas>${l}</button>`;
@@ -591,7 +579,7 @@ let tipNow='';
 function tipUI(){const k=S.ui.tab,s=tipsSeen(),el=$('#tip'),t=TIPS[k]&&!s.includes('aus')&&!s.includes(k)?k:'';if(t===tipNow&&(!t||el.dataset.l===LANG))return;tipNow=t;el.hidden=!t;el.dataset.l=LANG;
  el.innerHTML=t?trHtml(`<b>${TIPS[t][0]}</b><p>${TIPS[t][1]}</p><div><button class="btn" data-a="tipok">Verstanden</button><button class="tipaus" data-a="tipoff">Keine Hinweise mehr</button></div>`):''}
 
-function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:look+tone+accent+mview+lview+cview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
+function ui(){const key=S.ui.tab+(S.ui.tab==='make'?tool:tone+accent+mview+lview+cview),same=key===shown,Q='.strip,.slides',sc=[...document.querySelectorAll(Q)].map(e=>e.scrollLeft),ps=$('#pan')?.scrollTop,f=document.activeElement?.id;shown=key;shell();document.querySelectorAll('#main canvas').forEach(c=>{c.width=c.height=0});/* Bildspeicher sofort freigeben, sonst läuft er auf älteren iPhones voll */$('#main').innerHTML=trHtml(VIEWS[S.ui.tab]());
  if(same){document.querySelectorAll(Q).forEach((e,i)=>e.scrollLeft=sc[i]||0);if($('#pan'))$('#pan').scrollTop=ps||0}
  else if(S.ui.tab==='make')document.querySelectorAll('.pan [aria-pressed=true]').forEach(e=>{const q=e.closest('.strip');if(q&&e.offsetParent)q.scrollLeft=e.offsetLeft-q.offsetLeft-q.clientWidth/2+e.offsetWidth/2});
  if(f)document.getElementById(f)?.focus({preventScroll:true});paint();enterAnim(same)}
@@ -799,7 +787,7 @@ rsint(){const r=rounds().find(r=>r.id===rsel);if(!r)return;if(r.inTab)delete r.i
 pldel(i){const r=sc.rows.find(r=>String(r.id)===i);if(r)sc.gone.push(r.key);sc.rows=sc.rows.filter(r=>String(r.id)!==i);if(!sc.rows.length)sc.st='leer';const t=$('.scl'),y=t?t.scrollTop:0;scUI();if($('.scl'))$('.scl').scrollTop=y},
 plok(){plPut()},
 scok(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner ist.');const e=$('#scown');e.scrollIntoView({block:'center'});return e.focus()}scPut()},
-look(v){look=v;keepLook()},
+
 tone(v){tone=v;keepLook()},
 accent(v){accent=v;keepLook()},
 setlang(v){if(v!==LANG)ACT.lang()},
