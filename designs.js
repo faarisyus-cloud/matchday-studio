@@ -180,7 +180,11 @@ function list0(x,y,w,h){const n=D.lineup.length||11,two=h/n<44,per=two?Math.ceil
   if(D.style==='kurve'&&i%2===0)box(cx,cy+2,cw,rh-4,0,alpha(P.bg,.55));
   txt(p.no,cx+44,cy+(rh-cap)/2,cap,70,{nh:1,f:ST.h,col:D.style==='kurve'?P.fg:P.ac,al:'center'});txt(p.name,cx+104,cy+(rh-cap*.9)/2,cap*.9,cw-120);
   if(D.style!=='kurve'){g.fillStyle=alpha(P.fg,.2);g.fillRect(cx,cy+rh-2,cw,2)}})}
-function draw(ctx,d){const t=d.ty;MV=d.mv||null;REC=d.rec||null;RB=REC&&ctx.getTransform().inverse();CUR=null;EC='';TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:null;try{drawAll(ctx,d);if(d.ex&&d.ex.length){g.save();drawExtra();g.restore()}}finally{TY=MV=REC=CUR=null;EC=''}drawSpons(d)}
+function draw(ctx,d){const t=d.ty;MV=d.mv||null;REC=d.rec||null;RB=REC&&ctx.getTransform().inverse();CUR=null;EC='';TY=t?{...t,f:FONTS[t.f]&&FONTS[t.f].slice(1)}:null;try{drawAll(ctx,d);if(d.ex&&d.ex.length){g.save();drawExtra();g.restore()}}finally{TY=MV=REC=CUR=null;EC=''}drawSpons(d);if(d.mark&&ctx.getTransform().a>.5)drawMark(ctx,d)}
+// Kleiner Hinweis am unteren Rand, hell oder dunkel je nach Untergrund
+function drawMark(ctx,d){const y=FORMATS[d.fmt].h-sponH(d)-(d.style==='schal'&&!d.tsty?75:13),k=ctx.getTransform().a;ctx.save();ctx.font="600 21px 'Barlow Condensed',Arial,sans-serif";ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.shadowColor='transparent';ctx.filter='none';const w=ctx.measureText(d.mark).width;let l=0;
+ try{const p=ctx.getImageData(Math.round((1052-w)*k),Math.round((y-15)*k),Math.max(1,Math.round(w*k)),Math.max(1,Math.round(15*k))).data;let n=0;for(let i=0;i<p.length;i+=64){l+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;n++}l/=n}catch(e){}
+ ctx.fillStyle=l>150?'rgba(10,14,22,.72)':'rgba(255,255,255,.78)';ctx.fillText(d.mark,1052,y);ctx.restore()}
 function drawAll(ctx,d){
  g=ctx;D=d;ST=stOf(d.tsty||d.style);P=TY&&TY.c2?{...d.way,fg:TY.c2}:d.way;H=FORMATS[d.fmt].h-sponH(d);if(d.tsty){g.save();drawTable();g.restore();return}const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
  if(D.subs){g.save();drawSub();g.restore();return}
