@@ -72,7 +72,7 @@ const GK=['style','way','fmt','pid','pid2','assist','min','card','note','view'];
 const picNow=(u=S.ui)=>{const o={};GK.forEach(k=>o[k]=u[k]);return JSON.parse(JSON.stringify({...o,way:o.way||0,mode:(u.mode||{})[u.tpl],bg:(u.bg||{})[u.tpl],head:u.heads[u.tpl]||'',ty:(u.ty||{})[u.tpl],fx:(u.fx||{})[u.tpl]}))};
 function uiOf(tpl,x=game(S.match.gid)){const u=S.ui,p=x&&x.g&&x.g[tpl];if(!p)return{...u,tpl};const o={...u,tpl,mode:{...u.mode},bg:{...u.bg},heads:{...u.heads},ty:{...u.ty},fx:{...u.fx}};GK.forEach(k=>{if(p[k]!=null)o[k]=p[k]});
  for(const[k,v]of[['mode',p.mode],['bg',p.bg],['heads',p.head],['ty',p.ty],['fx',p.fx]])if(v)o[k][tpl]=JSON.parse(JSON.stringify(v));else delete o[k][tpl];return o}
-function enter(tpl){justGoal=null;gross=false;bggr='';S.ui=uiOf(tpl);fill();opened=JSON.stringify(picNow())}
+function enter(tpl){justGoal=null;bggr='';S.ui=uiOf(tpl);fill();opened=JSON.stringify(picNow())}
 function keepPic(x){if(S.ui.tab!=='make'||TPL[S.ui.tpl].lg)return;const k=S.ui.tpl,p=picNow(),old=x.g&&x.g[k],j=JSON.stringify(p);if(!old&&j===opened)return;const{ok,...o}=old||{};x.g={...x.g,[k]:ok&&JSON.stringify(o)===j?old:p}}
 const reuse=x=>{const o={};for(const k in x.g||{}){const{ok,...p}=x.g[k];o[k]={...p,min:'',note:''}}return o};
 function sync(){if(!S.league)return;const o=S.match.opp,t=o.id&&tm(o.id);if(t){if(S.ui.tab==='league'){o.name=t.name;cpTeam(o,t)}else cpTeam(t,o)}stash()}
@@ -294,7 +294,7 @@ const zuHas=()=>zuT===S.ui.tpl+S.match.gid&&zuL.length>0;
 
 /* ---------- Oberfläche ---------- */
 const TABS={start:'Start',match:'Spiel',squad:'Kader',league:'Liga',club:'Verein'};
-const IC={kamera:'M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',gross:'M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7',klein:'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',zufall:'M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',frei:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9',text:'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
+const IC={kamera:'M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',gross:'M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7',klein:'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',zufall:'M6 4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',pfeil:'M5 12h14M13 6l6 6-6 6',zu:'M6 6l12 12M18 6L6 18',frei:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',undo:'M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9',text:'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',start:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',match:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M20.500 10L16 11M17.500 19l-3-3.500M6.500 19l3-3.500M3.500 10L8 11',squad:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-7 7-7s7 3 7 7M16 3.500a4 4 0 010 7M18.500 14.500c2.200 1 3.500 3.300 3.500 6.500',league:'M7 4h10v5a5 5 0 01-10 0zM7 5H4v2a3 3 0 003 3M17 5h3v2a3 3 0 01-3 3M12 14v5M8 20h8',club:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
  inhalt:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',schrift:'M5 6V4h14v2M12 4v16M9 20h6',plus:'M12 5v14M5 12h14',check:'M5 13l4 4L19 7',stil:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',farbe:'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z',foto:'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9h.01',format:'M7 3h10v18H7z',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 /* Aussehen der App: gilt für das Gerät, nicht für den Verein */
@@ -329,10 +329,14 @@ const lookUI=()=>`<h3>Design</h3><div class="looks">${Object.entries(LOOKS).map(
  <h3>Hintergrund</h3><div class="sug">${Object.entries(TONES).map(([k,v])=>`<button class="chip" data-a="tone" data-v="${k}" aria-pressed="${tone===k}">${tonePic(k)}${v}</button>`).join('')}</div>
  <h3>Farbe der App</h3><div class="sug sw"><button class="chip" data-a="accent" data-v="" aria-pressed="${!accent}">Vereinsfarbe</button>${ACCENTS.map(x=>`<button class="dot" style="background:${x}" data-a="accent" data-v="${x}" aria-label="Farbe ${x}" aria-pressed="${accent===x}"></button>`).join('')}<label class="up" for="accown">Eigene Farbe<input type="color" id="accown" data-accent value="${esc(accent||S.club.c[0])}"></label></div>`;
 const GROUPS={vor:['Vor dem Spiel','Vorher',['spieltag','aufstellung','anpfiff','absage']],live:['Während des Spiels','Live',['tor','wechsel','karte','halbzeit']],nach:['Nach dem Spiel','Danach',['endstand','motm','ergebnisse','tabelle']],team:['Rund ums Team','Team',['neu','geburtstag']]};
-let seg='vor',tool='inhalt',gross=false,bggr='',justGoal=null; // justGoal: das eben gezählte Tor, Änderungen im Bild gehören dazu
+let seg='vor',tool='',bggr='',justGoal=null; // justGoal: das eben gezählte Tor, Änderungen im Bild gehören dazu
 const counted=()=>S.match.goals.includes(justGoal)||S.match.goals.some(x=>x.pid===S.ui.pid&&x.min===S.ui.min);
 const goalAdd=()=>counted()?'<p class="mute" style="margin:16px 0 8px">✓ Dieses Tor ist gezählt.</p><div class="row" style="margin-bottom:16px"><button class="btn alt" data-a="goalv">Nächstes Tor eintragen</button></div>':'<div class="row" style="margin:16px 0"><button class="btn" data-a="goal">Tor eintragen, Spielstand +1</button></div>';
-const TOOLS={inhalt:'Inhalt',text:'Text',stil:'Stil',farbe:'Farbe',schrift:'Schrift',foto:'Foto',format:'Format'};
+// Unter dem Bild stehen nur vier Wörter, alles Seltenere liegt unter „Mehr“. tool '' heißt: nichts offen, das Bild ist groß
+const TOOLS={inhalt:'Text',stil:'Aussehen',foto:'Foto',mehr:'Mehr'},MORE={farbe:'Farbe',schrift:'Schrift',format:'Format',text:'Text für den Post'};
+const wide=()=>matchMedia('(min-width:900px),(min-width:560px) and (max-height:500px)').matches;
+const firstTool=k=>wide()||TPL[k].f.includes('player')&&!['spieltag','anpfiff','aufstellung','halbzeit','endstand'].includes(k)?'inhalt':'';
+const shareT=()=>phone&&navigator.canShare&&!window.claude?'Teilen':'Speichern';
 const thumb=(k,w=260)=>`<canvas data-th='{"tpl":"${k}","fmt":"story"}' data-w="${w}" width="${w}" height="${Math.round(w*16/9)}" aria-hidden="true"></canvas>`;
 const START={
 dark:()=>`<div class="seg">${Object.entries(GROUPS).map(([k,v])=>`<button data-a="seg" data-v="${k}" aria-pressed="${seg===k}">${v[1]}</button>`).join('')}</div><div class="slides" id="slides">${GROUPS[seg][2].map(k=>`<button class="slide" data-a="ui" data-v="tpl,${k}">${thumb(k,540)}<b>${TPL[k].n}</b><span class="pill">Bearbeiten</span></button>`).join('')}</div>`,
@@ -503,18 +507,20 @@ setup(){const k=S.ui.step,m=S.match,l=S.league,nav=(t,back=1)=>`<div class="row 
 start(){const m=S.match,tor=m.gid&&(m.date===today()||look==='dark'&&seg==='live');return bakUI()+nextUI()+(m.opp.name?`<div class="akt">${tor?`<button class="btn goalb" data-a="goalv">${ico('match')}Tor eintragen</button>`:''}<button class="btn alt pkk" data-a="paket">Spieltag-Paket</button></div>`:'')+START[look]()},
 goal(){return goalView()},
 make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
- const th=(k,v,l,on,o)=>`<button class="th" data-a="ui" data-v="${k},${v}" aria-pressed="${on}"><canvas data-th='${JSON.stringify(o)}' aria-hidden="true"></canvas>${l}</button>`;
+ const th=(k,v,l,on,o)=>`<button class="th" data-a="ui" data-v="${k},${v}" aria-pressed="${on}"><canvas data-th='${JSON.stringify(o)}' width="260" height="${Math.round(260*FORMATS[u.fmt].h/1080)}" aria-hidden="true"></canvas>${l}</button>`;
  const pan=(k,h)=>`<div role="tabpanel"${tool===k?'':' hidden'}>${h}</div>`;
- return`<div class="ed${gross?' gross':''}${tool==='stil'||tool==='foto'?' hoch':''}"><div class="edh"><button class="ic back" data-a="edback" aria-label="Zurück">${ico('back')}</button><div class="tp"><span>${t.n}</span>${ico('down')}<select id="tplsel" data-tpl="1" aria-label="Vorlage wählen">${Object.entries(TPL).map(([k,v])=>opt(k,v.n,u.tpl)).join('')}</select></div><button class="btn" data-a="save" id="savebtn">Speichern</button></div>
+ const sub=(k,h)=>pan(k,`<button class="mz" data-a="tool" data-v="mehr">${ico('back')}<span>${MORE[k]}</span></button>${h}`),mr=(at,t,x='')=>`<div class="mr"><button ${at}><span>${t}</span>${x?'':ico('pfeil')}</button>${x}</div>`;
+ return`<div class="ed"><div class="edh"><div class="tp"><span>${t.n}</span>${ico('down')}<select id="tplsel" data-tpl="1" aria-label="Vorlage wählen">${Object.entries(TPL).map(([k,v])=>opt(k,v.n,u.tpl)).join('')}</select></div><button class="ic back" data-a="edback" aria-label="Schließen">${ico('zu')}</button></div>
  <div class="edv"><canvas id="view" role="img" aria-label="Vorschau ${t.n}"${hasBg()?' data-a="fit" style="cursor:pointer"':''}></canvas></div>
- <div class="edz"><button class="chip zg" data-a="gross" id="grossbtn" aria-pressed="${gross}" aria-label="${gross?'Vorschau kleiner':'Vorschau größer'}">${ico(gross?'klein':'gross')}</button><button class="chip" data-a="zufall" id="zubtn">${ico('zufall')}Zufall</button>${zuHas()?`<button class="chip zb" data-a="zurueck" id="zubk" aria-label="Vorheriges Design">${ico('undo')}</button>`:''}<button class="chip" data-a="free" id="freebtn">${ico('frei')}Frei gestalten</button></div>
- <div class="edp"><div class="pan" id="pan">
- ${pan('stil',t.lg?`<div class="strip">${Object.entries(TSTY).map(([k,v])=>th('tsty',k,v.n,styOf(u)===k,{tsty:k})).join('')}</div>`:`<div class="strip raster">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>${allBtn('style')}`)}
- ${pan('farbe',`<div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>${allBtn('way')}`)}
- ${pan('text',capUI())}
- ${pan('schrift',typeUI())}
+ <div class="edp"><div class="wz${tool?' auf':''}" role="tablist">${Object.entries(TOOLS).map(([k,v])=>`<button role="tab" id="tool-${k}" data-a="tool" data-v="${k}" aria-selected="${tool===k||k==='mehr'&&!!MORE[tool]}">${v}</button>`).join('')}</div>
+ <div class="pan" id="pan"${tool?'':' hidden'}>
+ ${pan('mehr',Object.entries(MORE).map(([k,v])=>mr(`data-a="tool" data-v="${k}"`,v)).join('')+mr('data-a="free" id="freebtn"','Frei gestalten')+mr('data-a="zufall" id="zubtn"','Zufall',zuHas()?`<button class="chip" data-a="zurueck" id="zubk">Vorheriges Design</button>`:''))}
+ ${pan('stil',t.lg?`<div class="strip">${Object.entries(TSTY).map(([k,v])=>th('tsty',k,v.n,styOf(u)===k,{tsty:k})).join('')}</div>`:`<div class="strip">${Object.entries(STYLES).map(([k,v])=>th('style',k,v.n,u.style===k,{style:k})).join('')}</div>${allBtn('style')}`)}
+ ${sub('farbe',`<div class="strip">${ways_().map((w,i)=>th('way',i,w.n,(u.way||0)===i,{way:i})).join('')}</div>${allBtn('way')}`)}
+ ${sub('text',capUI())}
+ ${sub('schrift',typeUI())}
  ${pan('foto',bgUI())}
- ${pan('format',`<div class="row" style="flex-wrap:nowrap">${Object.entries(FORMATS).map(([k,v])=>`<button class="fm" data-a="ui" data-v="fmt,${k}" aria-pressed="${u.fmt===k}"><i style="height:${Math.round(30*v.h/1080)}px"></i>${v.n} ${v.s}</button>`).join('')}</div>`)}
+ ${sub('format',`<div class="row" style="flex-wrap:nowrap">${Object.entries(FORMATS).map(([k,v])=>`<button class="fm" data-a="ui" data-v="fmt,${k}" aria-pressed="${u.fmt===k}"><i style="height:${Math.round(30*v.h/1080)}px"></i>${v.n} ${v.s}</button>`).join('')}</div>`)}
  ${pan('inhalt',`<div class="grid">
  ${u.tpl==='ergebnisse'&&rounds().length?`<label for="rsel">Spieltag<select id="rsel" data-s="ui.rid">${rounds().map(r=>opt(r.id,r.name||tr('Ohne Namen'),roundNow().id)).join('')}</select></label>`:''}
  ${!t.lg&&S.league.games.length>1?`<label for="gamesel">Spiel<select id="gamesel" data-op="1">${S.match.gid?'':'<option value="">Keine Angabe</option>'}${gameOpts()}</select></label>`:''}
@@ -532,7 +538,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  ${has('lineup')?'<div style="margin-top:14px">'+lineUI()+'</div>':''}
  ${t.lg?`<div class="row" style="margin-top:16px"><button class="btn" data-a="lgo">${u.tpl==='tabelle'?'Tabelle bearbeiten':'Ergebnisse bearbeiten'}</button></div>`:''}${(S.sponsors||[]).length?`<div class="sug" style="margin-top:16px">${sponChip()}</div>`:''}
  ${S.sample?'<p class="mute">Spieler, Gegner und Ergebnis sind Beispiele. Trage unter Verein, Kader und Spiel deine eigenen Daten ein.</p>':''}`)}
- </div><div class="tools" role="tablist">${Object.entries(TOOLS).map(([k,v])=>`<button role="tab" id="tool-${k}" data-a="tool" data-v="${k}" aria-selected="${tool===k}">${ico(k)}${v}</button>`).join('')}</div></div></div>`},
+ </div><button class="teil" data-a="save" id="savebtn">${shareT()}</button></div></div>`},
 match(){return MATCH[mview]()},
 squad(){return`<h2>${S.players.length} Spieler im Kader</h2><p class="mute">Lade einfach ein normales Foto hoch. Die App schneidet auf Wunsch den Hintergrund weg, das sieht auf den Bildern am besten aus.</p>
  <div class="row"><button class="btn" data-a="addp">Spieler hinzufügen</button>${luUp('Aus Bildschirmfoto')}<button class="btn alt" data-a="paste">Liste einfügen</button>${S.sample?'<button class="btn alt" data-a="clearp">Beispielspieler löschen</button>':''}</div>
@@ -559,7 +565,7 @@ settings(){return`<div class="two"><section><h2>Aussehen der App</h2>${lookUI()}
 let shown='';
 /* Kurze Hinweise: jeder Bereich erklärt sich beim ersten Besuch, nach „Verstanden“ nie wieder */
 const TIPS={start:['So geht’s los','Tippe ein Bild an, um es zu bearbeiten. Mit „Spieltag-Paket“ teilst du alle Bilder zum Spiel auf einmal.'],
-make:['Mach das Bild zu deinem','Unten wählst du Stil, Farbe und Schrift. Unter „Foto“ gibt es Hintergründe, und mit „Foto als Hintergrund“ nimmst du ein eigenes Bild, das du verschieben und vergrößern kannst. „Frei gestalten“ rückt alles mit dem Finger zurecht.'],
+make:['Mach das Bild zu deinem','Tippe unter dem Bild auf Text, Aussehen oder Foto. Nochmal tippen, und das Bild ist wieder groß. Farbe, Schrift und Format findest du unter „Mehr“.'],
 match:['Deine Spiele','Tippe ein Spiel an: Dort trägst du Tore ein und findest alle Bilder dazu. Ein ganzer Spielplan lässt sich per Bildschirmfoto einlesen.'],
 squad:['Fotos für deine Spieler','Tippe auf die Kamera neben einem Namen. Die App schneidet auf Wunsch den Hintergrund weg, und dein Spieler erscheint auf den Grafiken.'],
 league:['Tabelle ohne Tippen','Lies Tabelle, Ergebnisse und Spielplan per Bildschirmfoto ein. Aus den Ergebnissen rechnet sich die Tabelle selbst weiter.'],
@@ -783,8 +789,7 @@ tone(v){tone=v;keepLook()},
 accent(v){accent=v;keepLook()},
 setlang(v){if(v!==LANG)ACT.lang()},
 seg(v){seg=v;ui()},
-tool(v){if(v===tool)gross=!gross;else{tool=v;gross=false}ui()},
-gross(){gross=!gross;ui()},
+tool(v){tool=v===tool&&!wide()?'':v;ui()},
 paket(){pkOpen()},pkclose(){pkClose()},pkph(v){pk.ph=v;pk.pics={};pk.on={};pkUI();pkDraw()},pkgl(){pk.gleich=!pk.gleich;pk.pics={};pkUI();pkDraw()},pktog(v){pk.on[v]=!pkOn(v);pkUI()},pkshare(){pkShare()},pkcopy(){pkCopy()},
 baklater(){bakPut({next:Date.now()+3*TAG});ui()},
 einbau(){if(!einbau)return;einbau.prompt();einbau=null;ui()},
@@ -816,7 +821,7 @@ back(){$('#toast').hidden=true;if(S.ui.step===3){addLines();fill()}S.ui.step--;c
 cancel(){S=before||sample();before=null;fill();done();scrollTo(0,0)},
 async backup(){const data=new Blob([JSON.stringify(S)],{type:'application/json'});if(!window.claude){if(await out('matchday-sicherung.json',data)===true){bakDone();ui()}return}if(!dl)return toast('Sichern geht nur, wenn du die App bei Claude angemeldet öffnest.');try{await dl.save({filename:'matchday-sicherung.json',data});toast('Sicherung gespeichert.')}catch{toast('Die Sicherung wurde nicht gespeichert.')}},
 tab(v){adopt();sync();mview='list';S.league.teams=S.league.teams.filter(t=>t.name.trim()||t.id===S.match.opp.id||S.league.games.some(x=>x.tid===t.id));S.ui.tab=v;edit=null;ng=null;crestCols=null;done();scrollTo(0,0)},
-ui(v){const[k,x]=v.split(',');if(k!=='tpl'){S.ui[k]=k==='way'?+x:x;return done()}adopt();sync();if(S.ui.tab!=='make'){from=['match','league'].includes(S.ui.tab)?S.ui.tab:'start';tool='inhalt'}enter(x);S.ui.tab='make';done()},
+ui(v){const[k,x]=v.split(',');if(k!=='tpl'){S.ui[k]=k==='way'?+x:x;return done()}adopt();sync();if(S.ui.tab!=='make'){from=['match','league'].includes(S.ui.tab)?S.ui.tab:'start';tool=firstTool(x)}enter(x);S.ui.tab='make';done()},
 go(v){const[a,b]=v.split(',');enter(S.ui.tpl);from='start';Object.assign(S.ui,{style:a,way:+b,tab:'make'});tool='stil';done();scrollTo(0,0)},
 pt(v){const[k,n]=v.split(',');S.match[k]=Math.max(0,S.match[k]+ +n);done()},
 tipok(){tipsPut([...tipsSeen(),tipNow]);tipUI()},tipoff(){tipsPut(['aus']);tipUI();toast('Hinweise sind aus. In den Einstellungen kannst du sie wieder einschalten.')},tipagain(){tipsPut([]);toast('Die Hinweise kommen wieder.')},
@@ -824,7 +829,7 @@ goalv(){adopt();if(!S.match.gid)return toast('Lege zuerst ein Spiel an.');qmin=m
 goalx(){ACT.edback()},
 qm(n){qmin=String(Math.max(1,Math.min(130,(parseInt(qmin)||0)+ +n)));$('#qmin').value=qmin},
 qg(id){const o=snap(),m=S.match,sc=()=>m.home?m.us+':'+m.them:m.them+':'+m.us;if(id==='them'){m.them++;done();return toast(tr('Es steht ')+sc()+'.',o)}m.us++;if(id==='-'){done();cheer();return toast(tr('Es steht ')+sc()+'.',o)}
- const tor={pid:id,min:qmin};m.goals.push(tor);m.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));sync();enter('tor');justGoal=tor;Object.assign(S.ui,{tab:'make',pid:id,min:qmin,assist:'',note:''});tool='inhalt';done();scrollTo(0,0);cheer();toast(tr('Tor! Es steht ')+sc()+'.',o)},
+ const tor={pid:id,min:qmin};m.goals.push(tor);m.goals.sort((a,b)=>parseInt(a.min)-parseInt(b.min));sync();enter('tor');justGoal=tor;Object.assign(S.ui,{tab:'make',pid:id,min:qmin,assist:'',note:''});tool=wide()?'inhalt':'';done();scrollTo(0,0);cheer();toast(tr('Tor! Es steht ')+sc()+'.',o)},
 lv(v){adopt();lview=v;edit=ng=null;tedit=pair='';crestCols=null;if(S.ui.tab!=='league')S.ui.tab='league';done();scrollTo(0,0)},
 lgo(){sync();const t=S.ui.tpl;if(t==='ergebnisse'&&roundNow())rsel=roundNow().id;S.ui.tab='league';ACT.lv(t==='tabelle'?'table':'res')},
 te(v){tedit=tedit===v?'':v;ui()},
