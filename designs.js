@@ -112,6 +112,11 @@ function photo(p,x,y,w,h){
  if(!p)return;
  if(p.none&&(D.style==='kurve'||D.style==='licht')){if(D.duo)duel(x,y,w,h);return}
  mov('spieler',()=>{mark(x,y,w,h);photo0(p,x,y,w,h)})}
+// Lage eines Spielerfotos. p.mv {x,y}: für diese eine Grafik verschoben, 0.5 ist die Mitte. FOB merkt sich die Maße für das Verschieben mit dem Finger.
+const FOB={};
+function foPos(p,x,y,w,h,iw,ih){const z=p.zoom||1,oy=p.oy??.2,m=p.mv;if(p.id)FOB[p.id]={w,h,ih,cut:!!p.cut,rx:p.cut?w:iw-w,ry:p.cut?h:ih-h};
+ if(m)return p.cut?[x+(w-iw)/2+(m.x-.5)*w,y+h-ih+(m.y-.5)*h]:[x+(w-iw)*(1-m.x),y+(h-ih)*(1-m.y)];
+ return[x+(w-iw)/2,p.cut&&z<=1?y+h-ih:y+(h-ih)*oy]}
 function photo0(p,x,y,w,h){
  const im=p.img,cx=x+w/2,round=D.style==='schal',R=Math.min(w,h)/2;
  const frame=()=>{g.beginPath();if(round)g.arc(cx,y+h/2,R,0,7);else if(D.style==='kurve'){const k=h*.12;g.moveTo(x+k,y);g.lineTo(x+w,y);g.lineTo(x+w-k,y+h);g.lineTo(x,y+h);g.closePath()}else g.roundRect(x,y,w,h,D.style==='clean'?32:0)};
@@ -120,12 +125,12 @@ function photo0(p,x,y,w,h){
  if(p.none)return;
  if(!im){const s=Math.min(w*.94,h/1.13)*(panel?(round?.8:.88):1);
   if(panel){g.save();frame();g.clip()}shirt(cx,y+(h-s*1.12)/2,s,p.no,p.last,panel?P.bg2:P.bg);if(panel)g.restore();return}
- const z=p.zoom||1,oy=p.oy??.2;
+ const z=p.zoom||1;
  if(p.cut){ // freigestellt: steht unten auf
   const r=Math.min(w/im.width,h/im.height)*z,iw=im.width*r,ih=im.height*r;g.save();
   if(panel){frame();g.clip()}else{g.beginPath();g.rect(0,0,W,y+h);g.clip()}
-  g.drawImage(im,cx-iw/2,z>1?y+(h-ih)*oy:y+h-ih,iw,ih);g.restore();return}
- const r=Math.max(w/im.width,h/im.height)*z,iw=im.width*r,ih=im.height*r,ix=cx-iw/2,iy=y+(h-ih)*oy;
+  g.drawImage(im,...foPos(p,x,y,w,h,iw,ih),iw,ih);g.restore();return}
+ const r=Math.max(w/im.width,h/im.height)*z,iw=im.width*r,ih=im.height*r,[ix,iy]=foPos(p,x,y,w,h,iw,ih);
  if(D.style==='licht'){const o=document.createElement('canvas');o.width=w;o.height=h;const q=o.getContext('2d');q.drawImage(im,ix-x,iy-y,iw,ih);q.globalCompositeOperation='destination-in';
   for(const v of[[0,0,0,h],[0,0,w,0]]){const gr=q.createLinearGradient(...v);gr.addColorStop(0,v[3]?'#000':'transparent');gr.addColorStop(v[3]?.7:.12,'#000');gr.addColorStop(v[3]?.72:.88,'#000');gr.addColorStop(1,'transparent');q.fillStyle=gr;q.fillRect(0,0,w,h)}
   g.drawImage(o,x,y);return}

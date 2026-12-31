@@ -9,11 +9,11 @@ const high=l=>l.reduce((a,i)=>a+i.cap+i.gap,0);
 function grad(x0,y0,x1,y1,x,y,w,h,col,stops=[[0,1],[1,0]]){const q=g.createLinearGradient(x0,y0,x1,y1);stops.forEach(([p,a])=>q.addColorStop(p,alpha(col,a)));g.fillStyle=q;g.fillRect(x,y,w,h)}
 function person(p,x,y,w,h,back){if(p&&!p.none)mov('spieler',()=>person0(p,x,y,w,h,back))} // Foto füllt die Fläche, Freigestellte stehen unten auf, sonst Trikot
 function person0(p,x,y,w,h,back){
- const im=p.img,cx=x+w/2,z=p.zoom||1,oy=p.oy==null?.2:p.oy;
+ const im=p.img,cx=x+w/2,z=p.zoom||1;
  if(!im){const s=Math.min(w*.94,h*.8);shirt(cx,y+(h-s*1.12)*.52,s,p.no,p.last,back);return}
  g.save();g.beginPath();g.rect(p.cut?0:x,p.cut?0:y,p.cut?W:w,p.cut?y+h:h);g.clip();
- const r=(p.cut?Math.min(w*1.12/im.width,h/im.height):Math.max(w/im.width,h/im.height))*z,iw=im.width*r,ih=im.height*r;
- g.drawImage(im,cx-iw/2,p.cut?(z>1?y+(h-ih)*oy:y+h-ih):y+(h-ih)*oy,iw,ih);if(p.cut)mark(cx-iw/2,z>1?y+(h-ih)*oy:y+h-ih,iw,ih);else mark(x,y,w,h);g.restore()}
+ const r=(p.cut?Math.min(w*1.12/im.width,h/im.height):Math.max(w/im.width,h/im.height))*z,iw=im.width*r,ih=im.height*r,[ix,iy]=foPos(p,x,y,w,h,iw,ih);
+ g.drawImage(im,ix,iy,iw,ih);if(p.cut)mark(ix,iy,iw,ih);else mark(x,y,w,h);g.restore()}
 function crests(x,y,s,al,back){const old=P;P={...P,bg:back};const l=[D.home,D.away],w=s*2+14;let cx=al==='center'?x-w/2:x;for(const t of l){crest(t,cx+s/2,y+s/2,s);cx+=s+14}P=old}
 function mini(x,w,h,al,tc,ac,back){return{id:'leiste',cap:h,gap:0,draw(y){const old=P;P={...P,bg:back};const s=h,sc=D.bar,mw=Math.min(w-2*s-30,190),tot=2*s+mw+30,x0=al==='center'?x-tot/2:x;crest(D.home,x0+s/2,y+h/2,s);crest(D.away,x0+tot-s/2,y+h/2,s);txt(sc,x0+tot/2,y+h*.2,h*.6,mw,{f:BC,col:tc,al:'center'});P=old}}}
 function wide(x,w,h,tc,ac,back){return{id:'leiste',cap:h,gap:0,draw(y){const old=P;P={...P,bg:back};mark(x,y,w,h);g.fillStyle=ac;g.fillRect(x,y,w,4);const s=h*.62,cy=y+h/2+4;

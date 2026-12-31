@@ -33,8 +33,8 @@ function drawSub(){
   const rect=p.img&&!p.cut,px=x+w*.47,pw=w*.53,ih=Math.min(h*(rect?1:.97),h);
   if(D.showP){
    if(!rect){const c=px+pw*.5,m=y+h*.5,q=g.createRadialGradient(c,m,h*.1,c,m,h*.85);q.addColorStop(0,alpha(col,.85));q.addColorStop(1,alpha(col,0));g.fillStyle=q;g.fillRect(x,y-80,w,h+160)}
-   if(rect){const r=Math.max((pw+40)/p.img.width,(h+Math.abs(slant))/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r;mov('spieler'+i,()=>{g.save();g.beginPath();g.rect(px-40,y-80,pw+40,h+160);g.clip();mark(px-40,y,pw+40,h);g.drawImage(p.img,px-40+(pw+40-iw)/2,y-Math.abs(slant)/2+(h+Math.abs(slant)-ih2)*(p.oy??.2),iw,ih2);g.restore()});grad(px-41,0,px+pw*.45,0,px-42,y-80,pw*.45+42,h+160,fl)}
-   else if(p.img){const r=Math.min(pw*1.05/p.img.width,ih/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r;const iy=(p.zoom||1)>1?y+(h-ih2)*(p.oy??.2):y+h-ih2;mov('spieler'+i,()=>{mark(px+(pw-iw)/2,iy,iw,ih2);g.drawImage(p.img,px+(pw-iw)/2,iy,iw,ih2)})}
+   if(rect){const r=Math.max((pw+40)/p.img.width,(h+Math.abs(slant))/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r,[ix,iy]=foPos(p,px-40,y-Math.abs(slant)/2,pw+40,h+Math.abs(slant),iw,ih2);mov('spieler'+i,()=>{g.save();g.beginPath();g.rect(px-40,y-80,pw+40,h+160);g.clip();mark(px-40,y,pw+40,h);g.drawImage(p.img,ix,iy,iw,ih2);g.restore()});grad(px-41,0,px+pw*.45,0,px-42,y-80,pw*.45+42,h+160,fl)}
+   else if(p.img){const r=Math.min(pw*1.05/p.img.width,ih/p.img.height)*(p.zoom||1),iw=p.img.width*r,ih2=p.img.height*r;const[ix,iy]=foPos(p,px,y,pw,h,iw,ih2);mov('spieler'+i,()=>{mark(ix,iy,iw,ih2);g.drawImage(p.img,ix,iy,iw,ih2)})}
    else{const sw=Math.min(pw*.8,h*.84);mov('spieler'+i,()=>shirt(px+pw*.5,y+(h-sw*1.12)/2,sw,p.no,p.last,fl))}
    if(i){g.globalCompositeOperation='saturation';g.fillStyle='rgba(128,128,128,.5)';g.fillRect(x,y-80,w,h+160);g.globalCompositeOperation='source-over';g.fillStyle=alpha('#0d1117',.2);g.fillRect(x,y-80,w,h+160)}
   }
