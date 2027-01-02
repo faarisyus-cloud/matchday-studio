@@ -603,7 +603,7 @@ make(){const u=S.ui,t=TPL[u.tpl],f=t.f,has=x=>f.includes(x);
  ${has('lineup')?'<div style="margin-top:14px">'+lineUI()+'</div>':''}
  ${t.lg&&u.tpl!=='schuetzen'?`<div class="row" style="margin-top:16px"><button class="btn" data-a="lgo">${u.tpl==='tabelle'?'Tabelle bearbeiten':'Ergebnisse bearbeiten'}</button></div>`:''}${(S.sponsors||[]).length?`<div class="sug" style="margin-top:16px">${sponChip()}</div>`:''}
  ${S.sample?'<p class="mute">Spieler, Gegner und Ergebnis sind Beispiele. Trage unter „Verein“ und „Spiele“ deine eigenen Daten ein.</p>':''}`)}
- </div><button class="teil" data-a="save" id="savebtn">${shareT()}</button></div></div>`},
+ </div>${u.tpl==='tor'&&!window.claude?`<div class="tlr"><button class="teil" data-a="save" id="savebtn">${shareT()}</button><button class="teil vid" data-a="video" id="vidbtn">Als Video</button></div>`:`<button class="teil" data-a="save" id="savebtn">${shareT()}</button>`}</div></div>`},
 match(){return MATCH[mview]()},
 squad(){const ohne=S.players.filter(p=>!p.photo).length;return upUI()+`<div class="lw"><h2>${S.players.length} Spieler im Kader</h2>${S.sample?'<p class="mute">Das sind Beispiele. <button class="lnk" data-a="clearp">Beispielspieler löschen</button></p>':ohne?'<p class="mute">Tippe auf die Kamera und wähle ein normales Foto. Den Hintergrund schneidet die App auf Wunsch weg.</p>':''}
  ${addUI('kader','Spieler hinzufügen',goUp('lu','Aus Bildschirmfoto','Zum Beispiel von FUSSBALL.DE')+goUI('data-a="addp"','Einzeln eintippen','Nummer und Name')+goUI('data-a="paste"','Liste einfügen','Zum Beispiel aus WhatsApp'))}
@@ -857,6 +857,7 @@ scok(){if(sc.own===''){toast('Wähle zuerst aus, welcher Verein deiner ist.');co
 tone(v){tone=v;keepLook()},
 accent(v){accent=v;keepLook()},
 setlang(v){if(v!==LANG)ACT.lang()},
+video(){moOpen()},vidclose(){moClose()},vidshare(){moShare()},
 team(v){teamTo(v)},teamadd(v){teamAdd(v||$('#tmneu').value)},teamdel(v){teamDel(v)},teamall(v){teamCopy(v)},
 wahl(v){edit='+'+v;ng=null;ui();$('.wahl')?.focus({preventScroll:true})},allg(){allG=true;ui()},cv(v){adopt();sync();cview=v;edit=null;crestCols=null;done();scrollTo(0,0)},
 allt(){allT=true;ui();document.querySelectorAll('.lz')[Object.keys(MAIN).length+(S.match.opp.name?1:0)]?.focus({preventScroll:true})},
@@ -1097,6 +1098,30 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();einbau=e;if
 const alsApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const appUI=()=>alsApp()?'':`<section><h2>Als App aufs Handy</h2>${einbau?'<div class="row" style="margin-bottom:10px"><button class="btn" data-a="einbau">App installieren</button></div>':''}
 <p class="mute">iPhone: Öffne diese Seite in Safari, tippe auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm“.</p><p class="mute">Android: Tippe im Browser auf die drei Punkte und dann auf „App installieren“.</p><p class="mute">Die App startet dann auch ohne Internet. Freisteller und Tabellen-Scanner brauchst du dafür einmal mit Internet.</p><p class="mute"><b>Wichtig beim iPhone:</b> Die neue App startet leer. Speichere vorher unter „Daten“ eine Sicherung und lade sie in der neuen App.</p></section>`;
+
+/* ---------- Tor als Video ---------- */
+// Der Ablauf steht in motion.js. Hier wird er in Echtzeit gezeichnet und dabei aufgenommen, alles auf dem Gerät.
+let mo=null;
+async function moOpen(){if(!moKann())return toast('Dieses Gerät kann keine Videos erstellen. Das Bild kannst du ganz normal teilen.');if(mo)return;
+ const u=JSON.parse(JSON.stringify(S.ui));mo={st:'los'};$('#video').hidden=false;document.body.style.overflow='hidden';moUI();await assets(u);if(!mo)return;await new Promise(r=>setTimeout(r,60));if(!mo)return;
+ const d=data(u),m=S.match,v=m.us-1,t=d.bar&&m.us>0?m.home?`${v}:${m.them}`:`${m.them}:${v}`:'';Object.assign(mo,{d:{...d,mk:{}},vor:t,u,name:['tor',S.club.short||'team',u.fmt].join('-').toLowerCase().replace(/[^a-z0-9-]/g,'')});
+ // Kurz messen: Schafft das Gerät die volle Größe nicht flüssig, wird das Video etwas kleiner
+ const c=$("#vidc"),mass=w=>{c.width=w;c.height=Math.round(w*FORMATS[u.fmt].h/1080/2)*2;moDraw(MO_LEN)};mass(1080);const a=performance.now();for(let i=0;i<5;i++){moDraw(1.3+i*.1);c.getContext('2d').getImageData(0,0,1,1)}const ms=(performance.now()-a)/5;if(ms>24)mass(720);mo.ms=ms;moRec()}
+function moDraw(t){const c=$('#vidc'),x=c.getContext('2d'),k=c.width/1080;x.setTransform(k,0,0,k,0,0);moFrame(x,mo.d,mo.vor,t)}
+function moRec(){const me=mo,c=$('#vidc'),typ=moTyp(),teile=[];if(me.url)URL.revokeObjectURL(me.url);me.url=me.blob=null;me.st='rec';moUI();moDraw(0);let still=null;
+ let r;try{r=new MediaRecorder(c.captureStream(30),{mimeType:typ,videoBitsPerSecond:c.width>900?9e6:5e6})}catch(e){moClose();return toast('Das Video ließ sich nicht erstellen. Das Bild kannst du ganz normal teilen.')}
+ me.r=r;r.ondataavailable=e=>{if(e.data&&e.data.size)teile.push(e.data)};r.onerror=()=>{if(mo===me){moClose();toast('Das Video ließ sich nicht erstellen. Das Bild kannst du ganz normal teilen.')}};
+ r.onstop=()=>{if(mo!==me)return;const b=new Blob(teile,{type:typ.split(';')[0]});if(me.weg||b.size<2000){moClose();return toast(me.weg?'Das Video wurde unterbrochen. Lass die App dabei bitte offen.':'Das Video ließ sich nicht erstellen. Das Bild kannst du ganz normal teilen.')}me.blob=b;me.url=URL.createObjectURL(b);me.st='da';moUI()};
+ r.start();const t0=performance.now();const lauf=()=>{if(mo!==me||r.state==='inactive')return;const t=(performance.now()-t0)/1000;
+  // Nach dem Konfetti steht das Bild: dann nur noch das fertige Bild zeigen, das spart Kraft
+  if(t>MO_FLIP+2.62){if(!still){moDraw(MO_LEN);still=1}const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.004)';x.fillRect(0,0,1,1)}else moDraw(t);const b=$('#vidp');if(b)b.style.width=Math.min(100,t/MO_LEN*100)+'%';
+  if(t>=MO_LEN){r.stop();r.stream.getTracks().forEach(t=>t.stop())}else requestAnimationFrame(lauf)};requestAnimationFrame(lauf)}
+function moClose(){const me=mo;if(!me)return;mo=null;try{if(me.r&&me.r.state!=='inactive')me.r.stop()}catch(e){}if(me.url)setTimeout(()=>URL.revokeObjectURL(me.url),60000);const v=$('#vidv');v.pause();v.removeAttribute('src');v.load();$('#vidc').width=$('#vidc').height=0;$('#video').hidden=true;document.body.style.overflow='';const b=$('#vidbtn');if(b)b.focus({preventScroll:true})}
+function moUI(){const da=mo.st==='da',v=$('#vidv');$('#vidc').hidden=da;v.hidden=!da;if(da){v.src=mo.url;v.play&&v.play().catch(()=>{})}
+ $('#vidt').textContent=tr(da?(/mp4/.test(mo.blob.type)?'Musik kannst du danach bei Instagram oder TikTok dazunehmen.':'Dein Browser erstellt Videos im Format WebM. Instagram nimmt das nicht immer an, aktualisiere dann deinen Browser.'):'Dein Video entsteht. Lass die App kurz offen …');
+ $('#vidb').hidden=da;$('#vidr').innerHTML=trHtml(da?`<button class="btn" data-a="vidshare" id="vidshare">${phone&&navigator.canShare?'Video teilen':'Video speichern'}</button><button class="btn alt" data-a="vidclose">Schließen</button>`:'<button class="btn alt" data-a="vidclose">Abbrechen</button>')}
+async function moShare(){if(!mo||!mo.blob)return;const w=await out(mo.name+(/mp4/.test(mo.blob.type)?'.mp4':'.webm'),mo.blob);if(w===true){picOk();if(mo)toast('Dazu gibt es einen fertigen Text.',()=>capCopy())}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mo&&mo.st==='rec'){mo.weg=1;try{mo.r.stop()}catch(e){}}});document.addEventListener('keydown',e=>{if(e.key==='Escape')moClose()});
 
 /* ---------- Mehrere Mannschaften ---------- */
 // Jede hat ihren eigenen Stand (Kader, Spiele, Liga, Bilder).

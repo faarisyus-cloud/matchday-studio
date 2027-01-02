@@ -8,7 +8,7 @@ const mvEl=()=>({g,inv:g.getTransform().inverse(),b:[1e9,1e9,-1e9,-1e9]});
 function mvDry(fn){if(!dryCv){dryCv=document.createElement('canvas');dryCv.width=dryCv.height=1}const G=g,c=CUR,p=P;g=dryCv.getContext('2d');g.setTransform(1,0,0,1,0,0);DRY++;const e=CUR=mvEl();g.save();const ret=fn();g.restore();DRY--;g=G;CUR=c;P=p;return{b:e.b,ret}}
 function mov(id,fn,o={}){if(!id||!MV&&!REC&&!o.m||DRY||CUR&&CUR.id===id)return fn();const m=o.m||MV&&MV[id],T0=g.getTransform(),up_=CUR,ec=EC;let c=null;
  if(m&&(m.h||m.r||m.s&&m.s!==1)){const d=mvDry(fn);c=d.b;if(m.h){if(REC)REC.push({id,h:1});return d.ret}}
- g.save();if(m){const x=m.x||0,y=m.y||0;if(c&&c[0]<=c[2]){const X=(c[0]+c[2])/2,Y=(c[1]+c[3])/2;g.translate(X+x,Y+y);g.rotate((m.r||0)*Math.PI/180);g.scale(m.s||1,m.s||1);g.translate(-X,-Y)}else g.translate(x,y)}
+ g.save();if(m&&m.a!=null)g.globalAlpha*=m.a;if(m){const x=m.x||0,y=m.y||0;if(c&&c[0]<=c[2]){const X=(c[0]+c[2])/2,Y=(c[1]+c[3])/2;g.translate(X+x,Y+y);g.rotate((m.r||0)*Math.PI/180);g.scale(m.s||1,m.s||1);g.translate(-X,-Y)}else g.translate(x,y)}
  CUR=mvEl();CUR.id=id;if(o.t)EC=m&&m.c||'';const me=CUR,T1=g.getTransform(),ix=REC?REC.push({id})-1:-1,r=fn();CUR=up_;EC=ec;g.restore();const b=me.b;
  if(ix>=0){if(b[0]>b[2])REC.splice(ix,1);else{const T=RB.multiply(T1);REC[ix]={id,n:me.s,t:!!o.t,T0:RB.multiply(T0),q:[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]].map(p=>mvPt(T,...p))}}}return r}
 // Eigene Texte und Bilder, liegen über allem. x und y zählen von der Bildmitte
