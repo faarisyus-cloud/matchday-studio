@@ -25,8 +25,11 @@ const TPL={
  neu:{n:'Neuzugang',head:'Willkommen',f:['player','note']},
  geburtstag:{n:'Geburtstag',head:'Alles Gute!',f:['player','note']},
  absage:{n:'Spielabsage',head:'Abgesagt',f:['note']},
+ abstimmung:{n:'Fan-Abstimmung',head:'Wer war der Beste?',f:['score']},
+ frei:{n:'Freie Vorlage',head:'Aktuelles',f:['player'],fr:1}, // fr: gehört zu keinem Spiel
  ergebnisse:{n:'Ergebnisse',head:'Ergebnisse',f:[],lg:1},
- tabelle:{n:'Tabelle',head:'Tabelle',f:[],lg:1}}; // lg: gehört zur Liga, nicht zu einem Spiel
+ tabelle:{n:'Tabelle',head:'Tabelle',f:[],lg:1},
+ schuetzen:{n:'Torjäger',head:'Unsere Torjäger',f:[],lg:1}}; // lg: gehört zur Liga, nicht zu einem Spiel
 
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 /* ---------- Farben ---------- */
@@ -193,6 +196,7 @@ function drawMark(ctx,d){const y=FORMATS[d.fmt].h-sponH(d)-(d.style==='schal'&&!
 function drawAll(ctx,d){
  g=ctx;D=d;ST=stOf(d.tsty||d.style);P=TY&&TY.c2?{...d.way,fg:TY.c2}:d.way;H=FORMATS[d.fmt].h-sponH(d);if(d.tsty){g.save();drawTable();g.restore();return}const s=d.style,story=d.fmt==='story',sq=d.fmt==='quad',mid=ST.mid,M=64;
  if(D.subs){g.save();drawSub();g.restore();return}
+ if(D.wahl){g.save();drawVote();g.restore();return}
  if(ST.neu){g.save();s==='poster'&&(D.shape!=='lineup'||D.view==='liste')?drawPoster():drawNew();g.restore();return}
  g.save();bg();
  const top=(story?130:44)+(s==='schal'?46:s==='licht'&&!story?20:0),bot=H-(story?150:44)-(s==='schal'?46:0),hs=sq?92:110;
@@ -247,4 +251,4 @@ function drawAll(ctx,d){
   D.view==='raster'?raster(M,y,W-2*M,end-y,P.bg,P.fg,P.ac,P.bg2):D.view==='liste'?list(M,y,W-2*M,end-y):pitch(M,y,W-2*M,end-y)}
  drawBar?.();g.restore()}
 const floor=y=>{if(D.style==='kurve')poly([[0,y],[W,y-70],[W,H],[0,H]],P.bg)};
-function duel(x,y,w,h){const s=Math.min(h*.72,w*.4),cy=y+h/2;if(D.style==='kurve'){g.beginPath();g.arc(x+w/2,cy,(w-2*s)*.42,0,7);g.fillStyle=P.bg;g.fill()}mov('heim',()=>crest(D.home,x+s*.5+w*.02,cy,s));mov('gast',()=>crest(D.away,x+w-s*.5-w*.02,cy,s));mov('vs',()=>txt('VS',x+w/2,cy-s*.12,s*.24,w-2*s-20,{nh:1,f:ST.h,al:'center'}),{t:1})}
+function duel(x,y,w,h){if(D.solo){mov('verein',()=>crest(D.club,x+w/2,y+h/2,Math.min(h*.8,w*.6)));return}const s=Math.min(h*.72,w*.4),cy=y+h/2;if(D.style==='kurve'){g.beginPath();g.arc(x+w/2,cy,(w-2*s)*.42,0,7);g.fillStyle=P.bg;g.fill()}mov('heim',()=>crest(D.home,x+s*.5+w*.02,cy,s));mov('gast',()=>crest(D.away,x+w-s*.5-w*.02,cy,s));mov('vs',()=>txt('VS',x+w/2,cy-s*.12,s*.24,w-2*s-20,{nh:1,f:ST.h,al:'center'}),{t:1})}

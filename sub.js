@@ -1,14 +1,19 @@
 // Auswechslung: zwei Spieler übereinander, oben kommt rein (grün), unten geht raus (rot).
 const SUBCOL=['#12994f','#d42a37'];
 function arrow(cx,cy,s,up,col){const d=up?1:-1,Y=a=>cy-a*s*d,X=a=>cx+a*s;poly([[X(0),Y(.5)],[X(.46),Y(.02)],[X(.18),Y(.02)],[X(.18),Y(-.5)],[X(-.18),Y(-.5)],[X(-.18),Y(.02)],[X(-.46),Y(.02)]],col)}
-function drawSub(){
- const s=D.style,story=D.fmt==='story',sq=D.fmt==='quad',neu=ST.neu,k=story?1.18:sq?.86:1;
+// Grundfläche für Auswechslung und Abstimmung
+function ground(s,story,sq){
+ const neu=ST.neu;
  let base=P.bg,tc=P.fg,M=64,top=(story?140:sq?44:54)+(s==='schal'?46:s==='licht'&&!story?26:0),bot=H-(story?150:44)-(s==='schal'?46:0);
- const wide_=['verlauf','voll','schatten','diagonal'].includes(s),slant=s==='diagonal'?(story?120:56):s==='voll'?(story?-110:-56):s==='kurve'?70:0,rad=s==='clean'?32:s==='schal'?44:s==='licht'?20:0;
  // Grund
  if(!neu)bg();else{if(s==='poster'){const c=posterCols();base=c.base;tc=c.tc;P={...P,ac:c.word};posterBg(c)}else{g.fillStyle=base;g.fillRect(0,0,W,H)}
   if(s==='panel'){const o=story?90:34,hue=P.glow;g.fillStyle=mix(hue,'#ffffff',.2);g.fillRect(0,0,W,H);g.strokeStyle=alpha('#ffffff',.22);g.lineWidth=2;for(let j=-H;j<W;j+=62){g.beginPath();g.moveTo(j,H);g.lineTo(j+H*.4,0);g.stroke()}
    base=mix(hue,'#ffffff',.91);tc=light1(hue,base);bgIn(0,0,W,H);g.fillStyle=base;g.fillRect(40,o,W-80,H-2*o);M=80;top=o+(sq?36:56);bot=H-o-(sq?30:46)}}
+ return{base,tc,M,top,bot}}
+function drawSub(){
+ const s=D.style,story=D.fmt==='story',sq=D.fmt==='quad',neu=ST.neu,k=story?1.18:sq?.86:1;
+ const{base,tc,M,top,bot}=ground(s,story,sq);
+ const wide_=['verlauf','voll','schatten','diagonal'].includes(s),slant=s==='diagonal'?(story?120:56):s==='voll'?(story?-110:-56):s==='kurve'?70:0,rad=s==='clean'?32:s==='schal'?44:s==='licht'?20:0;
  const old=P;P={...P,bg:base,fg:tc,ac:s==='panel'?best(base,D.club.c,4):P.ac};
  // Kopf: Titel, Wappen und Minute
  const hc=(sq?88:120)*(story?1.2:1),cs=hc*1.15;

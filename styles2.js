@@ -14,7 +14,7 @@ function person0(p,x,y,w,h,back){
  g.save();g.beginPath();g.rect(p.cut?0:x,p.cut?0:y,p.cut?W:w,p.cut?y+h:h);g.clip();
  const r=(p.cut?Math.min(w*1.12/im.width,h/im.height):Math.max(w/im.width,h/im.height))*z,iw=im.width*r,ih=im.height*r,[ix,iy]=foPos(p,x,y,w,h,iw,ih);
  g.drawImage(im,ix,iy,iw,ih);if(p.cut)mark(ix,iy,iw,ih);else mark(x,y,w,h);g.restore()}
-function crests(x,y,s,al,back){const old=P;P={...P,bg:back};const l=[D.home,D.away],w=s*2+14;let cx=al==='center'?x-w/2:x;for(const t of l){crest(t,cx+s/2,y+s/2,s);cx+=s+14}P=old}
+function crests(x,y,s,al,back){const old=P;P={...P,bg:back};const l=D.solo?[D.club]:[D.home,D.away],w=s*l.length+14*(l.length-1);let cx=al==='center'?x-w/2:x;for(const t of l){crest(t,cx+s/2,y+s/2,s);cx+=s+14}P=old}
 function mini(x,w,h,al,tc,ac,back){return{id:'leiste',cap:h,gap:0,draw(y){const old=P;P={...P,bg:back};const s=h,sc=D.bar,mw=Math.min(w-2*s-30,190),tot=2*s+mw+30,x0=al==='center'?x-tot/2:x;crest(D.home,x0+s/2,y+h/2,s);crest(D.away,x0+tot-s/2,y+h/2,s);txt(sc,x0+tot/2,y+h*.2,h*.6,mw,{f:BC,col:tc,al:'center'});P=old}}}
 function wide(x,w,h,tc,ac,back){return{id:'leiste',cap:h,gap:0,draw(y){const old=P;P={...P,bg:back};mark(x,y,w,h);g.fillStyle=ac;g.fillRect(x,y,w,4);const s=h*.62,cy=y+h/2+4;
  crest(D.home,x+s/2,cy,s);crest(D.away,x+w-s/2,cy,s);const mw=190,nw=w/2-mw/2-s-26;txt(up(D.home.n),x+s+18,cy-14,28,nw,{f:BC,col:tc});txt(up(D.away.n),x+w-s-18,cy-14,28,nw,{f:BC,col:tc,al:'right'});txt(D.bar,x+w/2,cy-27,54,mw,{f:BC,col:tc,al:'center'});P=old}}}
@@ -49,14 +49,15 @@ function drawNew(){
  if(s!=='panel')A.push({id:'wappen',cap:(sq?76:92)*(story?1.15:1),gap:(sq?30:44)*k,draw:y=>crests(X,y,(sq?76:92)*(story?1.15:1),al,base)});
  A.push({id:'zeile',s:s==='verlauf'?lab:up(lab),cap:lc,gap:(s==='schatten'?22:26)*k,f:s==='verlauf'?BM:BC,col:tc});
  if(s==='schatten')A.push({id:'strich',cap:9,gap:34*k,draw:y=>{mark(X,y,130,9);g.fillStyle=ac;g.fillRect(X,y,130,9)}});
- A.push({id:'titel',s:big,cap:Math.min(bc,fit(big,bc,col,HF)),gap:34*k,f:HF,col:s==='diagonal'?best(base,[ac,mix(ac,'#ffffff',.4),mix(ac,'#ffffff',.6),tc],5.5):s==='schatten'&&!light?mix(ac,'#ffffff',.72):tc,out:s==='diagonal'});
+ const BL=D.solo&&fit(big,bc,col,HF)<bc*.7?half(big):[big],BZ=Math.min(bc*(BL.length>1?.8:1),...BL.map(t=>fit(t,bc,col,HF)));
+ BL.forEach((t,i)=>A.push({id:'titel',s:t,cap:BZ,gap:i<BL.length-1?BZ*.34:34*k,f:HF,col:s==='diagonal'?best(base,[ac,mix(ac,'#ffffff',.4),mix(ac,'#ffffff',.6),tc],5.5):s==='schatten'&&!light?mix(ac,'#ffffff',.72):tc,out:s==='diagonal'}));
  if(D.card)A.push({id:'karte',cap:(sq?92:130)*k,gap:20*k,draw(y){const z=(sq?92:130)*k,kx=al==='center'?X-z*.36:X+10;g.save();g.translate(kx,y);g.rotate(.1);mark(-4,-4,z*.72+8,z+8);box(-4,-4,z*.72+8,z+8,13,alpha(tc,.55));box(0,0,z*.72,z,10,D.card);g.restore()}});
  if(D.s2)A.push({id:'datum',s:D.s2,cap:30*k,gap:30*k,f:BC,col:tc});
- const duo=!line&&(s==='panel'||s==='diagonal')&&(D.names||[]).length===2; // Partien: Wappen groß in die Spalte
+ const duo=!line&&!D.solo&&(s==='panel'||s==='diagonal')&&(D.names||[]).length===2; // Partien: Wappen groß in die Spalte
  const B=[],nameCap=(sq?58:72)*k,fw=s==='panel'||s==='diagonal';const nmax=fw?(s==='diagonal'?W*.4:cw):bw;
  if(D.pre)B.push({id:'vorname',s:D.pre,cap:30*k,gap:20*k,f:BM,col:tc});
  for(const n of D.names||[])B.push({id:'name'+B.length,s:up(n),cap:Math.min(nameCap,fit(up(n),nameCap,nmax,BC)),gap:26*k,f:BC,col:tc});
- for(const l of D.info||[])B.push({id:'info',s:l,cap:(sq?24:28)*k,gap:20*k,f:BM,col:s==='panel'?ac:tc});
+ for(const l of D.info||[])B.push({id:'info',s:l,cap:(sq?24:28)*k*(D.solo?1.35:1),gap:20*k,f:BM,col:s==='panel'?ac:tc});
  if(D.bar&&!line&&D.shape!=='score'){B.push({cap:0,gap:14*k,draw(){}});B.push(fw?mini(X,nmax,86*k,al,tc,ac,base):wide(M,bw,110*k,tc,ac,base))}
  if(D.shape==='score'&&D.scorers.length){B.push({id:'tore',s:tr('Tore'),cap:24*k,gap:18*k,f:BC,col:ac});const n=sq?3:6;D.scorers.slice(0,n).forEach((t,i)=>B.push({id:'tore',s:t+(i===n-1&&D.scorers.length>n?' …':''),cap:30*k,gap:18*k,f:BM,col:tc}))}
  if(D.foot&&!(line&&sq))B.push({cap:0,gap:10,draw(){}},{id:'ort',s:D.foot,cap:20*k,gap:0,f:BM,col:tc});
@@ -101,7 +102,7 @@ function drawNew(){
  stack(B,X,bt,full?W-2*M:nmax,al);
 }
 function ghost(base){const t=up(D.ghost),c=fit(t,H*.42,W*.94,BC);mov('schrift',()=>txt(t,24,H*.34,c,W*.96,{f:BC,col:alpha(P.fg,.09),top:1}))}
-function away2(x,y,w,h,back){const o=P;P={...P,bg:back};const s=Math.min(h*.36,w*.62);mov('heim',()=>crest(D.home,x+w/2,y+h/2-s*.6,s));mov('gast',()=>crest(D.away,x+w/2,y+h/2+s*.6,s));P=o}
+function away2(x,y,w,h,back){const o=P;P={...P,bg:back};if(D.solo){mov('verein',()=>crest(D.club,x+w/2,y+h/2,Math.min(h*.6,w*.9)));P=o;return}const s=Math.min(h*.36,w*.62);mov('heim',()=>crest(D.home,x+w/2,y+h/2-s*.6,s));mov('gast',()=>crest(D.away,x+w/2,y+h/2+s*.6,s));P=o}
 function names(x,y,w,h,tc,nc){mov('namen',()=>names0(x,y,w,h,tc,nc),{t:1})}
 function names0(x,y,w,h,tc,nc){const l=D.lineup,rh=h/l.length,cap=Math.min(H>1500?46:36,rh*.58),nw=cap*1.9;l.forEach((p,i)=>{if(!p)return;const cy=y+i*rh+(rh-cap)/2;txt(p.no,x,cy+cap*.12,cap*.76,nw*.8,{f:BM,col:nc});
  const f=p.first?p.first+' ':'';g.font=font(BM,cap/ratio(BM));let fw=g.measureText(f).width;const c=p.capt?' (C)':'';g.font=font(BC,cap/ratio(BC));const lw=g.measureText(up(p.last)+c).width,show=fw+lw<=w-nw;if(show)txt(f,x+nw,cy,cap,9999,{f:BM,col:tc});else fw=0;txt(up(p.last)+c,x+nw+fw,cy,cap,w-nw-fw,{f:BC,col:tc})})}

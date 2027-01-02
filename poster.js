@@ -30,7 +30,7 @@ function posterPhoto(p,x,h){if(!wordCv)wordCv=document.createElement('canvas');c
 function drawPoster(){
  const story=D.fmt==='story',sq=D.fmt==='quad',k=story?1.18:sq?.84:1,M=60,line=D.shape==='lineup',score=D.shape==='score',c=posterCols(),{base,tc}=c;
  P={...P,bg:base,fg:tc,ac:c.word};
- const top=story?150:sq?48:60,bot=H-(story?170:sq?48:60),ph=D.photo&&!D.photo.none?D.photo:null,rect=ph&&ph.img&&!ph.cut,names_=D.names||[],person1=!line&&!score&&!D.duo&&names_.length;
+ const top=story?150:sq?48:60,bot=H-(story?170:sq?48:60),ph=D.photo&&!D.photo.none?D.photo:null,rect=ph&&ph.img&&!ph.cut,names_=D.names||[],person1=!line&&!score&&!D.duo&&!D.solo&&names_.length;
  posterBg(c);
  // Texte unten
  const B=[],neu=D.tpl==='neu',bw=W-2*M,add=(id,s,cap,gap,f,col=tc,o={})=>s&&B.push({id,s,cap:Math.min(cap,fit(s,cap,bw,f)),gap,f,col,...o});
@@ -43,7 +43,7 @@ function drawPoster(){
   else{if(!score&&!D.duo)add('zeile',up(D.lab),32*k,22*k,BC);add('titel',big,(sq?104:score?170:132)*k,28*k,ST.h);add('datum',D.s2,30*k,24*k,BM);
    if(names_.length===2)add('name',up(names_.join(D.duo?'  –  ':'  –  ')),46*k,22*k,BC);else add('name',up(full),46*k,22*k,BC)}
   if(score&&D.scorers.length)wrap(tr('Tore')+': '+D.scorers.join(', '),26*k,bw,BM,2).forEach(l=>add('tore',l,26*k,18*k,BM));
-  for(const l of D.info||[])add('info',l,26*k,18*k,BM);
+  for(const l of D.info||[])add('info',l,(D.solo?34:26)*k,18*k,BM);
   if(D.bar&&!score){B.push({cap:0,gap:8*k,draw(){}});B.push(wide(M,bw,100*k,tc,c.word,base))}
   add('ort',D.foot,21*k,0,BM)}
  while(B.length&&B[B.length-1].gap&&!B[B.length-1].draw)B[B.length-1].gap=0;
@@ -55,7 +55,7 @@ function drawPoster(){
  if(rect)mov('spieler',()=>posterPhoto(ph,line?W*.4:W*.2,line?H:Math.min(H,bt+210*k)));
  const wh=posterWord(word,M-6,top,wy1,cap,c);
  if(ph&&!rect){g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=50;person(ph,px,top+(sq?0:20),pw,foot-top-(sq?0:20),base);g.restore()}
- else if(!ph&&!line)away2(M+wh+30,top+(sq?60:90),W-M-wh-30-20,bt-top-(sq?80:120),base);
+ else if(!ph&&!line&&!(D.solo&&D.bg))away2(M+wh+30,top+(sq?60:90),W-M-wh-30-20,bt-top-(sq?80:120),base);
  // Unten abdunkeln, damit die Schrift lesbar bleibt
  {const y=bt-150*k,h=H-y;grad(0,H,0,y,0,y,W,h,base,[[0,1],[Math.min(.9,(H-bt)/h),line?.75:.86],[1,0]])}
  // Kopf rechts

@@ -19,7 +19,7 @@ function tRow(q,x,y,w,h,{tc,pc=tc,back}){const cap=tCap(h),cw=tCw(w,cap),Y=y+(h-
  txt(q.i,x+p+cap*.75,Y,cap*.92,cap*1.7,{f:BC,col:tc,al:'center'});const cx=x+p+cap*1.8;onBg(back,()=>crest(q.team,cx+cs/2,y+h/2,cs));
  let r=x+w;for(const[l,f,k]of tCols(w)){r-=cw*k;const big=l==='Pkt';txt(f(q),r+cw*k/2,big?Y-cap*.06:Y,big?cap*1.12:cap*.9,cw*k-6,{f:big?BC:BM,col:big?pc:tc,al:'center'})}
  const nx=cx+cs+cap*.5;const e=evenCap(D.rows.map(q=>q.team.n),cap,r-nx-10);txt(q.team.n,nx,y+(h-e)/2,e,r-nx-10,{f:BC,col:tc})}
-function rRow(q,x,y,w,h,{tc,back,sb,sc,skew=0}){const cap=Math.min(38,h*.32),cs=Math.min(h*.7,92),bw=Math.min(170,w*.2),bh=Math.min(h*.66,84),c=x+w/2,p=skew?34:18;
+function rRow(q,x,y,w,h,{tc,back,sb,sc,skew=0}){if(D.tore)return sRow(q,x,y,w,h,{tc,back,sc:sb&&con(sb,back)>=3?sb:tc});const cap=Math.min(38,h*.32),cs=Math.min(h*.7,92),bw=Math.min(170,w*.2),bh=Math.min(h*.66,84),c=x+w/2,p=skew?34:18;
  if(sb){const a=skew/2;poly([[c-bw/2+a,y+(h-bh)/2],[c+bw/2+a,y+(h-bh)/2],[c+bw/2-a,y+(h+bh)/2],[c-bw/2-a,y+(h+bh)/2]],sb)}
  txt(q.x==null?'–:–':q.x+':'+q.y,c,y+(h-bh*.56)/2,bh*.56,bw-20,{nh:1,f:ST.h,col:sc,al:'center'});
  onBg(back,()=>{crest(q.a,x+p+cs/2,y+h/2,cs);crest(q.b,x+w-p-cs/2,y+h/2,cs)});const nw=w/2-bw/2-p-cs-34,all=D.res.flatMap(q=>[q.a.n,q.b.n]),L=n=>fit(n,cap,nw,BC)<cap*.8?half(n):[n],e=evenCap(all.flatMap(L),Math.min(cap,h*.27),nw);
@@ -28,7 +28,7 @@ function rRow(q,x,y,w,h,{tc,back,sb,sc,skew=0}){const cap=Math.min(38,h*.32),cs=
 function half(n){const w=n.split(' ');if(w.length<2)return[n];let b=1,m=1e9;for(let i=1;i<w.length;i++){const q=Math.max(w.slice(0,i).join(' ').length,w.slice(i).join(' ').length);if(q<m){m=q;b=i}}return[w.slice(0,b).join(' '),w.slice(b).join(' ')]}
 function drawTable(){
  const tt=f=>mov('titel',f,{t:1}),zl=f=>mov('zeile',f,{t:1}),wp=f=>mov('verein',f),tb=f=>mov('tabelle',f);
- const s=D.tsty,story=D.fmt==='story',sq=D.fmt==='quad',tab=!!D.rows,L=D.rows||D.res,n=Math.max(1,L.length),M=60;
+ const s=D.tsty,story=D.fmt==='story',sq=D.fmt==='quad',tab=!!D.rows,L=D.rows||D.tore||D.res,n=Math.max(1,L.length),M=60;
  const top=story?150:sq?46:60,bot=H-(story?150:sq?40:56),head=D.head,k=story?1.15:sq?.8:1;
  const area=(y0,y1,max,gap)=>{const h=Math.min(max,(y1-y0+gap)/n),used=h*n-gap;return{h,y:y0+(tab?0:Math.max(0,(y1-y0-used)*.4))}};
  const max=tab?(story?132:108):(story?190:160);
